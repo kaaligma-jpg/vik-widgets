@@ -370,6 +370,16 @@
   .contact-info .l1{font-weight:500;}
   .contact-info .l2{font-size:0.86rem;color:#9fb0a5;}
   @media(max-width:860px){.contact-grid{grid-template-columns:1fr;}}
+  /* Apply section on phones: Get Started -> form -> Submit -> contact details */
+  @media(max-width:860px){
+    #apply .contact-grid{display:flex;flex-direction:column;gap:0;}
+    #apply .apply-info{display:contents;}
+    #apply .apply-info > .eyebrow{order:1;margin-bottom:22px;}
+    #apply #applyForm{order:2;}
+    #apply .apply-info > .apply-lede{order:3;margin-top:24px!important;}
+    #apply .apply-info > .cta-btn{order:4;align-self:flex-start;}
+    #apply .apply-info > .contact-info{order:5;}
+  }
 
   /* ---------- FOOTER ---------- */
   footer{background:var(--fir-950);color:#8a9990;padding:44px 0 30px;font-size:0.82rem;}
@@ -833,10 +843,9 @@
 <!-- CONTACT / APPLY -->
 <section class="dark" id="apply">
 <div class="wrap contact-grid">
-<div class="reveal">
+<div class="reveal apply-info">
 <p class="eyebrow">Get Started</p>
-<h2 style="margin-top:10px;font-size:clamp(1.8rem,3vw,2.4rem);">Start your application.</h2>
-<p style="margin-top:16px;">Share a few details and we'll follow up to talk through which path fits — no obligation, no pressure. Prefer to talk first?</p>
+<p class="apply-lede" style="margin-top:16px;">Share a few details and we'll follow up to talk through which path fits — no obligation, no pressure. Prefer to talk first?</p>
 <a class="cta-btn ghost" href="https://calendar.google.com/appointments/schedules/AcZssZ0wrqBE27UOog2x0vLu2rZyIpAdj1CbFKc9JNAW_Bn-nKCddL__wc1EfI7uPDQNiI1WFifzgbk6" rel="noopener" style="border:1px solid var(--brass-200);color:var(--stone-100)!important;margin-top:16px;display:inline-block;" target="_blank">Book a Free Consultation</a>
 <ul class="contact-info" style="margin-top:36px;">
 <li>
@@ -914,7 +923,7 @@
 <option>No</option>
 </select>
 </div>
-<button class="cta-btn" style="justify-self:start;margin-top:6px;" type="submit">Submit Application</button>
+<button class="cta-btn" style="justify-self:start;margin-top:6px;" type="submit">Submit</button>
 <p class="status" style="font-size:0.85rem;color:var(--brass-200);min-height:1.2em;"></p>
 </form>
 </div>
@@ -976,13 +985,13 @@
     const fullName = `${fname} ${lname}`.trim();
 
     submitBtn.disabled = true;
-    statusEl.textContent = 'Sending your application...';
+    statusEl.textContent = 'Sending...';
 
     function fallbackToEmail() {
       const subject = `New application — ${fname} ${lname}`;
       const body = `New application from the Dream Home + Life website:\n\nFirst Name: ${fname}\nLast Name: ${lname}\nPhone: ${phone}\nEmail: ${email}\nPurpose: ${purpose}\nLife insurance: ${qLife || '—'}\nRetirement plan: ${qRetirement || '—'}\nEducation plan: ${qEducation || '—'}\nTFSA/FHSA: ${qTfsa || '—'}`;
       window.location.href = `mailto:viksharma@gopineapple.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      statusEl.textContent = "We couldn't reach our system automatically — your email app should now open with the application pre-filled. Just hit send.";
+      statusEl.textContent = "We couldn't reach our system automatically — your email app should now open with your details pre-filled. Just hit send.";
     }
 
     async function pushInsuranceCrossReferral(mortgageDealCode) {
@@ -1042,7 +1051,7 @@
       });
       await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value: JSON.stringify(clients) }) });
       await pushInsuranceCrossReferral(dealCode);
-      statusEl.textContent = "Thanks — your application was received. We'll be in touch shortly.";
+      statusEl.textContent = "Thanks — we've received your details. We'll be in touch shortly.";
       applyForm.reset();
     } catch (err) {
       console.error('Application submit to dashboard failed', err);
