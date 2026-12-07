@@ -897,112 +897,29 @@ function finishFlow() {
 }
 
 async function pushLeadToDashboard() {
-  const endpoint = 'https://fincop-backend.onrender.com/app-data/mortgage-clients';
+  // Sends just this one lead. The server adds it to the pipeline itself
+  // (and to the insurance pipeline when there is a gap), so the client
+  // list never leaves the server.
   try {
-    const res = await fetch(endpoint);
-    const data = await res.json();
-    const clients = data && data.value ? JSON.parse(data.value) : [];
-
-    const dealCode = 'vmtg 1' + String(clients.length + 1).padStart(4, '0');
-    const fullName = `${lead.firstName || ''} ${lead.lastName || ''}`.trim();
-
-    clients.push({
-      id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-      createdAt: Date.now(),
-      dealCode,
-      notesList: [],
-      name: fullName,
-      phone: lead.phone || '',
-      email: lead.email || '',
-      city: '',
-      dob: '',
-      age: null,
-      anniversary: '',
-      religion: '',
-      dealCategory: '',
-      product: lead.service || '',
-      mortgageType: '',
-      stage: 'Lead',
-      propertyAddress: '',
-      propertyType: '',
-      propertyTypeOther: '',
-      multipleProperties: false,
-      insuranceSoldWithDeal: false,
-      calledByVik: false,
-      closingDate: '',
-      mortgageTerm: '',
-      renewalDate: '',
-      insuranceStatus: '',
-      retirementStatus: '',
-      dependents: [],
-      additionalProperties: [],
-      educationPlanStatus: '',
-      referralType: 'Website/Online Ad',
-      referralOther: adAttribution.campaign || adAttribution.source || '',
-      referralName: '',
-      referralEmail: '',
-      referralPhone: '',
-      sourceAgent: 'Neo',
-      sourceNotes: `Language: ${lead.language || '—'}; Life insurance: ${lead.life || '—'}; Retirement plan: ${lead.retirement || '—'}; Newsletter: ${lead.newsletter || '—'}; ${attributionSummary()}`
-    });
-
-    await fetch(endpoint, {
+    const res = await fetch('https://fincop-backend.onrender.com/lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: JSON.stringify(clients) })
-    });
-
-    pushInsuranceCrossReferral(dealCode, fullName);
-  } catch (e) {
-    console.error('Neo: could not push lead to dashboard', e);
-  }
-}
-
-async function pushInsuranceCrossReferral(mortgageDealCode, fullName) {
-  const needsInsurance = lead.life === 'No';
-  const needsRetirement = lead.retirement === 'No';
-  if (!needsInsurance && !needsRetirement) return;
-
-  const endpoint = 'https://fincop-backend.onrender.com/app-data/insurance-clients';
-  try {
-    const res = await fetch(endpoint);
-    const data = await res.json();
-    const insClients = data && data.value ? JSON.parse(data.value) : [];
-
-    const gaps = [];
-    if (needsInsurance && needsRetirement) gaps.push('Both');
-    else if (needsInsurance) gaps.push('Insurance');
-    else if (needsRetirement) gaps.push('Investment');
-
-    gaps.forEach((category) => {
-      const dealCode = 'vinc 1' + String(insClients.length + 1).padStart(4, '0');
-      insClients.push({
-        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-        createdAt: Date.now(),
-        dealCode,
-        notesList: [],
-        name: fullName,
+      body: JSON.stringify({
+        sourceAgent: 'Neo',
+        firstName: lead.firstName || '',
+        lastName: lead.lastName || '',
         phone: lead.phone || '',
         email: lead.email || '',
-        age: null,
-        ageBand: '',
-        leadCategory: category,
-        stage: 'Lead',
-        insuranceStatus: (category === 'Insurance' || category === 'Both') ? 'No' : '',
-        retirementStatus: (category === 'Investment' || category === 'Both') ? 'No' : '',
-        sourceAgent: 'Neo',
-        sourceNotes: `Cross-referred from a mortgage deal (${mortgageDealCode}) — client said they don't have ${category === 'Both' ? 'life insurance or a retirement/investment plan' : (category === 'Insurance' ? 'life insurance' : 'a retirement/investment plan')}.`,
-        linkedMortgageDealCode: mortgageDealCode
-      });
+        purpose: lead.service || '',
+        life: lead.life || '',
+        retirement: lead.retirement || '',
+        referralOther: adAttribution.campaign || adAttribution.source || '',
+        notes: `Language: ${lead.language || '—'}; Newsletter: ${lead.newsletter || '—'}; ${attributionSummary()}`
+      })
     });
-
-    await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: JSON.stringify(insClients) })
-    });
+    if (!res.ok) throw new Error('lead endpoint returned ' + res.status);
   } catch (e) {
-    console.error('Neo: could not push insurance cross-referral', e);
+    console.error('Neo: could not push lead to dashboard', e);
   }
 }
 
