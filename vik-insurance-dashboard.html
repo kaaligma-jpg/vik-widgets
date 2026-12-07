@@ -1610,7 +1610,7 @@ function renderRecruits(){
             <div class="name-cell">${escapeHtml(r.name)||'—'}</div>
             <div class="meta">${escapeHtml(r.professionCategory)||'—'} · ${recruitProgramDayLabel(r)} · ${pct}% attendance</div>
           </div>
-          ${recruitRiskBadge(r)}
+          <span style="display:flex;align-items:center;gap:8px;">${recruitRiskBadge(r)}${r.phone ? `<button class="call-icon-btn" title="Call now from browser" onclick="event.stopPropagation(); startBrowserCallRecruit('${r.id}')">☎️</button>` : ''}</span>
         </div>
       </div>`;
     }).join('');

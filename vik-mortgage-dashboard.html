@@ -4407,6 +4407,7 @@ function renderRecruits(){
         </div>
         <div class="rtag-wrap">
           ${r.guruAssigned && r.startDate ? '<span class="badge Approved">'+prog.green+'</span><span class="badge Declined">'+prog.red+'</span>' : '<span class="badge soft">Not assigned</span>'}
+          ${r.phone ? `<button class="call-icon-btn" title="Call now from browser" onclick="event.stopPropagation(); startBrowserCallRecruit('${r.id}')">☎️</button>` : ''}
         </div>
       </div>
     </div>`;
