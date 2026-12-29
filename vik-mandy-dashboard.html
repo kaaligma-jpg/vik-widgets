@@ -250,6 +250,12 @@
       <div id="metaPubStatus" style="font-size:13px; margin-bottom:12px;">Checking…</div>
       <button id="metaPubBtn" type="button" style="padding:9px 16px; border:0; border-radius:6px; background:#1d4ed8; color:#fff; font-weight:600; cursor:pointer; display:none;">Connect Facebook + Instagram</button>
     </div>
+    <div class="card" id="liCard">
+      <h2>Posting access — LinkedIn (your own profile)</h2>
+      <p class="hint">This gives Mandy permission to post on your own LinkedIn profile (Vikas Sharma). It does not post anything by itself. LinkedIn's key lasts about two months, so you press Connect again when it runs out.</p>
+      <div id="liStatus" style="font-size:13px; margin-bottom:12px;">Checking…</div>
+      <button id="liBtn" type="button" style="padding:9px 16px; border:0; border-radius:6px; background:#0a66c2; color:#fff; font-weight:600; cursor:pointer; display:none;">Connect LinkedIn</button>
+    </div>
     <div class="card" id="mvCard">
       <h2>Ready to post — videos and pictures</h2>
       <p class="hint">Add a video or a JPG/PNG picture here. Mandy picks the next free day for it. Read the caption, then press Approve. Mandy posts only approved items, on their day, to the places you tick. Change anything after approving and the approval is taken away until you approve again.</p>
@@ -1113,6 +1119,30 @@ window.nlUnapprove = function(){
       var lines=['Connected. Page: '+(j.page||'?')+'. Instagram: '+(j.instagram?('@'+j.instagram):'none found')+'.',
         'Facebook posting: '+(j.canPostFacebook?'allowed':'NOT allowed')+'. Instagram posting: '+(j.canPostInstagram?'allowed':'NOT allowed')+'.',
         'Key expires: '+(j.expires||'unknown')+'.'];
+      st.innerHTML=''; lines.forEach(function(t){ var d=document.createElement('div'); d.textContent=t; st.appendChild(d); });
+      btn.textContent='Connect again'; btn.style.display='inline-block';
+    }).catch(function(){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; });
+  }
+  show();
+})();
+</script>
+
+<script>
+(function(){
+  var API='https://fincop-backend.onrender.com';
+  function tok(){ try { return localStorage.getItem('vikDashToken')||''; } catch(e){ return ''; } }
+  var st=document.getElementById('liStatus'), btn=document.getElementById('liBtn');
+  if(!st||!btn) return;
+  btn.onclick=function(){ location.href=API+'/linkedin-connect?t='+encodeURIComponent(tok()); };
+  var q=new URLSearchParams(location.search), note='';
+  if(q.get('li')==='0') note='Connecting did not work: '+(q.get('why')||'unknown reason')+' ';
+  function show(){
+    if(!tok()){ setTimeout(show,1500); return; }
+    fetch(API+'/linkedin-status',{headers:{'x-vik-token':tok()}}).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; return; }
+      if(!j.secretSet){ st.textContent='One step is left on Render: the LinkedIn secret has not been pasted yet.'; btn.style.display='none'; return; }
+      if(!j.connected){ st.textContent=note+(j.name?('The key for '+j.name+' has run out. Press Connect again.'):'Not connected yet.'); btn.style.display='inline-block'; return; }
+      var lines=['Connected as '+(j.name||'?')+'.', 'Posting on your profile: '+(j.canPost?'allowed':'NOT allowed')+'.', 'Key runs out on '+(j.expires||'unknown')+' ('+j.daysLeft+' days left).'];
       st.innerHTML=''; lines.forEach(function(t){ var d=document.createElement('div'); d.textContent=t; st.appendChild(d); });
       btn.textContent='Connect again'; btn.style.display='inline-block';
     }).catch(function(){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; });
