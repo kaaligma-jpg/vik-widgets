@@ -250,6 +250,15 @@
       <div id="metaPubStatus" style="font-size:13px; margin-bottom:12px;">Checking…</div>
       <button id="metaPubBtn" type="button" style="padding:9px 16px; border:0; border-radius:6px; background:#1d4ed8; color:#fff; font-weight:600; cursor:pointer; display:none;">Connect Facebook + Instagram</button>
     </div>
+    <div class="card" id="mvCard">
+      <h2>Ready to post — videos and pictures</h2>
+      <p class="hint">Add a video or a JPG/PNG picture here. Mandy picks the next free day for it. Read the caption, then press Approve. Mandy posts only approved items, on their day, to Facebook and Instagram. Change anything after approving and the approval is taken away until you approve again.</p>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+        <input type="file" id="mvFile" accept="video/*,image/jpeg,image/png" multiple style="font-size:13px;">
+        <span id="mvUpMsg" style="font-size:13px; color:var(--slate);"></span>
+      </div>
+      <div id="mvList" style="font-size:13px;">Loading…</div>
+    </div>
     <div class="card">
       <h2>Content Queue — Facebook / Instagram</h2>
       <p class="hint">Mandy drafts posts (with a live web search for anything current), you approve or reject each one. No auto-posting yet — approved posts are meant to be copied and posted by hand until the Meta app is set up.</p>
@@ -1101,6 +1110,76 @@ window.nlUnapprove = function(){
     }).catch(function(){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; });
   }
   show();
+})();
+</script>
+
+<script>
+(function(){
+  var API='https://fincop-backend.onrender.com';
+  function tok(){ try { return localStorage.getItem('vikDashToken')||''; } catch(e){ return ''; } }
+  var list=document.getElementById('mvList'), file=document.getElementById('mvFile'), up=document.getElementById('mvUpMsg');
+  if(!list||!file) return;
+  var items=[], today='', postHour=10;
+  function el(tag, attrs, text){ var e=document.createElement(tag); if(attrs) Object.keys(attrs).forEach(function(k){ if(k==='style') e.style.cssText=attrs[k]; else e[k]=attrs[k]; }); if(text!=null) e.textContent=text; return e; }
+  function call(path, body){ return fetch(API+path,{method:body?'POST':'GET',headers:Object.assign({'x-vik-token':tok()},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){return r.json();}); }
+  function addDays(d,n){ var x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); }
+  function nextFreeDay(){ var used={}; items.forEach(function(i){ if(i.postOn&&i.status!=='posted') used[i.postOn]=1; }); var d=addDays(today,1); for(var n=0;n<60&&used[d];n++) d=addDays(d,1); return d; }
+  var LABEL={draft:'Waiting for your approval',approved:'Approved — Mandy will post it',posting:'Posting now…',posted:'Posted',failed:'Did not post'};
+  var COLOR={draft:'#b45309',approved:'#15803d',posting:'#1d4ed8',posted:'#475569',failed:'#b91c1c'};
+  function render(){
+    list.innerHTML='';
+    if(!items.length){ list.textContent='Nothing here yet. Add a video or picture above.'; return; }
+    items.forEach(function(it){
+      var box=el('div',{style:'border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; display:flex; gap:14px; flex-wrap:wrap;'});
+      var left=el('div',{style:'width:170px;'});
+      var media = it.kind==='image' ? el('img',{src:it.url,style:'width:170px; border-radius:6px; background:#000;'}) : el('video',{src:it.url,controls:true,preload:'metadata',style:'width:170px; max-height:300px; border-radius:6px; background:#000;'});
+      left.appendChild(media); left.appendChild(el('div',{style:'font-size:11px; color:var(--slate); margin-top:4px; word-break:break-all;'},it.fileName+' · '+(it.bytes/1048576).toFixed(1)+' MB'));
+      var right=el('div',{style:'flex:1; min-width:260px;'});
+      right.appendChild(el('div',{style:'font-weight:700; margin-bottom:6px; color:'+(COLOR[it.status]||'#333')},LABEL[it.status]||it.status));
+      var locked = it.status==='posted'||it.status==='posting';
+      var cap=el('textarea',{value:it.caption,placeholder:'Caption (end with your hook word: RATE, DREAM or TEAM VIK)',disabled:locked,style:'width:100%; min-height:90px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-family:var(--sans); font-size:13px;'});
+      right.appendChild(cap);
+      var row=el('div',{style:'display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:8px 0;'});
+      var day=el('input',{type:'date',value:it.postOn||nextFreeDay(),min:today,disabled:locked,style:'padding:6px 8px; border:1px solid var(--line); border-radius:6px;'});
+      var fb=el('input',{type:'checkbox',checked:it.toFacebook,disabled:locked}), ig=el('input',{type:'checkbox',checked:it.toInstagram,disabled:locked});
+      var l1=el('label',null,' Facebook'); l1.insertBefore(fb,l1.firstChild); var l2=el('label',null,' Instagram'); l2.insertBefore(ig,l2.firstChild);
+      row.appendChild(el('span',null,'Day:')); row.appendChild(day); row.appendChild(el('span',{style:'color:var(--slate);'},'from '+postHour+':00 Toronto time')); row.appendChild(l1); row.appendChild(l2);
+      right.appendChild(row);
+      var msg=el('div',{style:'font-size:12px; margin:4px 0; color:#b91c1c;'});
+      if(it.result){ ['facebook','instagram'].forEach(function(k){ var r=it.result[k]; if(r) right.appendChild(el('div',{style:'font-size:12px; color:'+(r.ok?'#15803d':'#b91c1c')},(k==='facebook'?'Facebook: ':'Instagram: ')+(r.ok?'posted':('did not post — '+r.error)))); }); if(it.result.error) right.appendChild(el('div',{style:'font-size:12px; color:#b91c1c;'},it.result.error)); }
+      var btns=el('div',{style:'display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;'});
+      function b(text,bg,fn){ var x=el('button',{type:'button',style:'padding:7px 14px; border:0; border-radius:6px; color:#fff; font-weight:600; cursor:pointer; background:'+bg},text); x.onclick=fn; btns.appendChild(x); return x; }
+      function save(){ return call('/mandy-video-save',{id:it.id,caption:cap.value,postOn:day.value,toFacebook:fb.checked,toInstagram:ig.checked}); }
+      function done(j){ if(j&&j.ok){ load(); } else { msg.textContent=(j&&j.error)||'Something went wrong.'; } }
+      if(!locked){
+        if(it.status!=='approved') b('Approve','#15803d',function(){ save().then(function(j){ if(!j.ok) return done(j); return call('/mandy-video-approve',{id:it.id,approved:true}).then(done); }); });
+        else { b('Take back approval','#b45309',function(){ call('/mandy-video-approve',{id:it.id,approved:false}).then(done); });
+               b('Post now','#1d4ed8',function(){ if(!confirm('Post this now to '+[it.toFacebook?'Facebook':'',it.toInstagram?'Instagram':''].filter(Boolean).join(' and ')+'? This is public.')) return; call('/mandy-video-post-now',{id:it.id,confirmed:true}).then(function(j){ if(j.ok){ msg.style.color='#1d4ed8'; msg.textContent='Posting started. This can take a few minutes.'; setTimeout(load,4000); } else done(j); }); }); }
+        b('Save changes','#475569',function(){ save().then(done); });
+      }
+      if(it.status!=='posting') b('Remove','#b91c1c',function(){ if(!confirm('Remove this from the list? It will not delete anything already posted.')) return; call('/mandy-video-delete',{id:it.id}).then(done); });
+      right.appendChild(btns); right.appendChild(msg);
+      box.appendChild(left); box.appendChild(right); list.appendChild(box);
+    });
+  }
+  function load(){
+    if(!tok()){ setTimeout(load,1500); return; }
+    call('/mandy-video-queue').then(function(j){ if(!j||!j.ok){ list.textContent='Could not load the list right now.'; return; } items=j.items||[]; today=j.today; postHour=j.postHour||10; render(); if(items.some(function(i){return i.status==='posting';})) setTimeout(load,15000); })
+      .catch(function(){ list.textContent='Could not load the list right now.'; });
+  }
+  function uploadOne(f){
+    return new Promise(function(done){
+      if(f.size>120*1024*1024){ up.textContent=f.name+' is over 120 MB. Please send a smaller file.'; return done(false); }
+      var x=new XMLHttpRequest(); x.open('POST',API+'/mandy-video-upload');
+      x.setRequestHeader('x-vik-token',tok()); x.setRequestHeader('Content-Type',f.type||'video/mp4'); x.setRequestHeader('x-file-name',encodeURIComponent(f.name));
+      x.upload.onprogress=function(e){ if(e.lengthComputable) up.textContent='Uploading '+f.name+': '+Math.round(e.loaded/e.total*100)+'%'; };
+      x.onload=function(){ var j={}; try{ j=JSON.parse(x.responseText); }catch(e){} if(j.ok){ up.textContent='Saving the day for '+f.name+'…'; items.push(j.item); call('/mandy-video-save',{id:j.item.id,caption:'',postOn:nextFreeDay(),toFacebook:true,toInstagram:true}).then(function(){ up.textContent=f.name+' added.'; done(true); }); } else { up.textContent=(j.error||'Upload did not work.'); done(false); } };
+      x.onerror=function(){ up.textContent='Upload did not work. Check the internet and try again.'; done(false); };
+      x.send(f);
+    });
+  }
+  file.onchange=function(){ var fs=[].slice.call(file.files||[]); if(!fs.length) return; file.disabled=true; (function next(i){ if(i>=fs.length){ file.disabled=false; file.value=''; load(); return; } uploadOne(fs[i]).then(function(){ next(i+1); }); })(0); };
+  load();
 })();
 </script>
 </body>
