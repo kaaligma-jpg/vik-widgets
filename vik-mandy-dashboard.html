@@ -1221,7 +1221,28 @@ window.nlUnapprove = function(){
         b('Save changes','#475569',function(){ save().then(done); });
       }
       if(it.status!=='posting') b('Remove','#b91c1c',function(){ if(!confirm('Remove this from the list? It will not delete anything already posted.')) return; call('/mandy-video-delete',{id:it.id}).then(done); });
-      right.appendChild(btns); right.appendChild(msg);
+      var sug=el('div',{style:'margin-top:8px; font-size:12px;'});
+      if(!locked){
+        var ask=b('Mandy: hashtags and check','#7c3aed',function(){
+          ask.disabled=true; sug.style.color='var(--slate)'; sug.textContent='Mandy is reading your post…';
+          call('/mandy-video-suggest',{caption:cap.value,places:[fb.checked?'Facebook':'',ig.checked?'Instagram':'',tt.checked?'TikTok':'',yt.checked?'YouTube':'',li.checked?'LinkedIn':''].filter(Boolean)}).then(function(j){
+            ask.disabled=false; sug.textContent='';
+            if(!j||!j.ok){ sug.style.color='#b91c1c'; sug.textContent=(j&&j.error)||'Mandy could not answer right now.'; return; }
+            var boxS=el('div',{style:'border:1px solid #ddd6fe; background:#f5f3ff; border-radius:6px; padding:8px 10px;'});
+            if(j.hashtags.length){
+              boxS.appendChild(el('div',{style:'font-weight:700; margin-bottom:4px;'},'Mandy\'s hashtags'));
+              boxS.appendChild(el('div',{style:'margin-bottom:6px;'},j.hashtags.join(' ')));
+              var add=el('button',{type:'button',style:'padding:5px 10px; border:0; border-radius:6px; background:#7c3aed; color:#fff; font-weight:600; cursor:pointer;'},'Add these to my post');
+              add.onclick=function(){ cap.value=cap.value.replace(/\s+$/,'')+'\n\n'+j.hashtags.join(' '); showCount(); add.disabled=true; add.textContent='Added — read it, then approve'; };
+              boxS.appendChild(add);
+            }
+            boxS.appendChild(el('div',{style:'font-weight:700; margin:8px 0 4px;'},j.notes.length?'Mandy\'s suggestions (you decide)':'Mandy found nothing to fix.'));
+            j.notes.forEach(function(n){ boxS.appendChild(el('div',{style:'margin-bottom:3px;'},'• '+n)); });
+            sug.appendChild(boxS);
+          }).catch(function(){ ask.disabled=false; sug.style.color='#b91c1c'; sug.textContent='Mandy could not answer right now.'; });
+        });
+      }
+      right.appendChild(btns); right.appendChild(msg); right.appendChild(sug);
       box.appendChild(left); box.appendChild(right); list.appendChild(box);
     });
   }
