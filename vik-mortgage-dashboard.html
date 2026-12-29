@@ -3324,7 +3324,7 @@ function renderVikActionTasks(){
   }
   empty.style.display = 'none';
   const sorted = filtered.slice().sort((a,b)=> new Date(a.dueAt) - new Date(b.dueAt));
-  wrap.innerHTML = sorted.map(t=>{
+  const vtCard = function(t){
     const status = vikTaskStatus(t);
     const dueStr = new Date(t.dueAt).toLocaleString();
     const fullName = (t.firstName + ' ' + t.lastName).trim();
@@ -3341,8 +3341,33 @@ function renderVikActionTasks(){
         '<button onclick="deleteVikTask(\'' + t.id + '\')">Delete</button>' +
       '</div>' +
     '</div>';
+  };
+  // One strip per client: two or more open tasks for the same person fold under one heading.
+  // The strip takes the colour of that person's most urgent task, so folding never hides a late one.
+  const vtKey = function(t){ return (t.firstName + ' ' + t.lastName).trim().toLowerCase(); };
+  const vtGroups = {};
+  sorted.forEach(function(t){ const k = vtKey(t); if(k && !t.completed){ (vtGroups[k] = vtGroups[k] || []).push(t); } });
+  const vtRank = { red:0, purple:1, yellow:2, green:3 };
+  const vtDone = {};
+  wrap.innerHTML = sorted.map(function(t){
+    const k = vtKey(t);
+    const g = (k && !t.completed) ? vtGroups[k] : null;
+    if(!g || g.length < 2) return vtCard(t);
+    if(vtDone[k]) return '';
+    vtDone[k] = true;
+    let worst = 'green';
+    g.forEach(function(x){ const st = vikTaskStatus(x); if(vtRank[st] < vtRank[worst]) worst = st; });
+    const open = !!vtOpenGroups[k];
+    const nm = escapeHtml((g[0].firstName + ' ' + g[0].lastName).trim());
+    return '<div class="task-card status-' + worst + '" style="cursor:pointer;" data-vtk="' + encodeURIComponent(k) + '" onclick="vtToggleGroup(this.getAttribute(\'data-vtk\'))">' +
+        '<div><div class="task-subject"><span class="task-dot status-' + worst + '"></span>' + nm + ' &mdash; ' + g.length + ' tasks</div>' +
+        '<div class="task-meta">next due ' + new Date(g[0].dueAt).toLocaleString() + ' &middot; ' + (open ? 'tap to close' : 'tap to open') + '</div></div>' +
+      '</div>' +
+      (open ? '<div style="margin:0 0 10px 18px;">' + g.map(vtCard).join('') + '</div>' : '');
   }).join('');
 }
+let vtOpenGroups = {};
+function vtToggleGroup(enc){ const k = decodeURIComponent(enc); vtOpenGroups[k] = !vtOpenGroups[k]; renderVikActionTasks(); }
 
 // ===================== Key Partners (networking captures — referral sources, plus clients/recruits met in the field) =====================
 const VIK_KEY_PARTNERS_ENDPOINT = "https://fincop-backend.onrender.com/app-data/vik-key-partners";
