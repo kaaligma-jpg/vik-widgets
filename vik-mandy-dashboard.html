@@ -244,6 +244,12 @@
     </div>
 
     <div id="tabContentSocial">
+    <div class="card" id="metaPubCard">
+      <h2>Posting access — Facebook + Instagram</h2>
+      <p class="hint">This gives Mandy permission to post to your Facebook Page and Instagram. It does not post anything by itself. You sign in with Facebook once and approve.</p>
+      <div id="metaPubStatus" style="font-size:13px; margin-bottom:12px;">Checking…</div>
+      <button id="metaPubBtn" type="button" style="padding:9px 16px; border:0; border-radius:6px; background:#1d4ed8; color:#fff; font-weight:600; cursor:pointer; display:none;">Connect Facebook + Instagram</button>
+    </div>
     <div class="card">
       <h2>Content Queue — Facebook / Instagram</h2>
       <p class="hint">Mandy drafts posts (with a live web search for anything current), you approve or reject each one. No auto-posting yet — approved posts are meant to be copied and posted by hand until the Meta app is set up.</p>
@@ -1071,6 +1077,31 @@ window.nlUnapprove = function(){
     alert('Could not change it — refresh the page and try again.');
   }
 };
+</script>
+
+<script>
+(function(){
+  var API='https://fincop-backend.onrender.com';
+  function tok(){ try { return localStorage.getItem('vikDashToken')||''; } catch(e){ return ''; } }
+  var st=document.getElementById('metaPubStatus'), btn=document.getElementById('metaPubBtn');
+  if(!st||!btn) return;
+  btn.onclick=function(){ location.href=API+'/meta-connect?t='+encodeURIComponent(tok()); };
+  var q=new URLSearchParams(location.search), note='';
+  if(q.get('meta')==='0') note='Connecting did not work: '+(q.get('why')||'unknown reason')+' ';
+  function show(){
+    if(!tok()){ setTimeout(show,1500); return; }
+    fetch(API+'/meta-publish-status',{headers:{'x-vik-token':tok()}}).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; return; }
+      if(!j.connected){ st.textContent=note+'Not connected yet.'; btn.style.display='inline-block'; return; }
+      var lines=['Connected. Page: '+(j.page||'?')+'. Instagram: '+(j.instagram?('@'+j.instagram):'none found')+'.',
+        'Facebook posting: '+(j.canPostFacebook?'allowed':'NOT allowed')+'. Instagram posting: '+(j.canPostInstagram?'allowed':'NOT allowed')+'.',
+        'Key expires: '+(j.expires||'unknown')+'.'];
+      st.innerHTML=''; lines.forEach(function(t){ var d=document.createElement('div'); d.textContent=t; st.appendChild(d); });
+      btn.textContent='Connect again'; btn.style.display='inline-block';
+    }).catch(function(){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; });
+  }
+  show();
+})();
 </script>
 </body>
 </html>
