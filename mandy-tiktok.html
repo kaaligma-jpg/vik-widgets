@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Mandy - Post to TikTok | Dream Home + Life</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f172a;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:26px 20px 60px}
+  h1{font-size:22px;margin:0 0 4px} .sub{color:#94a3b8;margin:0 0 22px}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:20px;margin-bottom:16px}
+  .row{display:flex;gap:22px;flex-wrap:wrap} .col{flex:1;min-width:260px}
+  label.f{display:block;font-size:13px;color:#94a3b8;margin:14px 0 6px}
+  select,textarea{width:100%;padding:10px 12px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px;font-family:inherit}
+  textarea{min-height:96px;resize:vertical}
+  .btn{padding:11px 20px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  .btn:disabled{background:#475569;cursor:not-allowed} .btn.ghost{background:transparent;border:1px solid #475569;color:#cbd5e1}
+  .who{display:flex;align-items:center;gap:12px} .who img{width:46px;height:46px;border-radius:50%;background:#334155}
+  .chk{display:flex;align-items:center;gap:9px;margin:8px 0} .chk input{width:18px;height:18px}
+  .chk.off{opacity:.45} .hint{font-size:13px;color:#94a3b8} .warn{color:#fbbf24;font-size:13px} .err{color:#f87171} .good{color:#4ade80}
+  video{width:100%;max-height:420px;background:#000;border-radius:10px}
+  a{color:#93c5fd} .hide{display:none}
+</style>
+</head>
+<body>
+<div id="vikLoginGate" style="position:fixed;inset:0;z-index:2147483600;background:linear-gradient(160deg,#0f172a 0%,#1e293b 100%);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="width:100%;max-width:340px;padding:28px 26px;background:#1e293b;border:1px solid #334155;border-radius:14px;">
+    <div style="font-size:21px;font-weight:700;color:#f8fafc;margin-bottom:4px;">Vik Super System</div>
+    <div style="font-size:13px;color:#94a3b8;margin-bottom:20px;">Dream Home + Life</div>
+    <input id="vikLoginUser" type="text" placeholder="Username" autocomplete="username" style="width:100%;padding:11px 12px;margin-bottom:10px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px;">
+    <input id="vikLoginPass" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:11px 12px;margin-bottom:14px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:15px;">
+    <button id="vikLoginBtn" style="width:100%;padding:11px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-size:15px;font-weight:600;cursor:pointer;">Sign in</button>
+    <div id="vikLoginMsg" style="margin-top:12px;font-size:13px;color:#f87171;min-height:17px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var API = 'https://fincop-backend.onrender.com';
+  var KEY = 'vikDashToken';
+  var gate = document.getElementById('vikLoginGate');
+  var btn  = document.getElementById('vikLoginBtn');
+  var msg  = document.getElementById('vikLoginMsg');
+  var u    = document.getElementById('vikLoginUser');
+  var p    = document.getElementById('vikLoginPass');
+
+  function open(){ if(gate && gate.parentNode) gate.parentNode.removeChild(gate); }
+
+  function tryToken(){
+    var t = localStorage.getItem(KEY);
+    if(!t) return;
+    fetch(API + '/auth-check', { headers: { 'x-vik-token': t } })
+      .then(function(r){ if(r.ok) open(); else localStorage.removeItem(KEY); })
+      .catch(function(){ open(); });
+  }
+
+  function doLogin(){
+    msg.textContent = '';
+    btn.disabled = true; btn.textContent = 'Checking...';
+    fetch(API + '/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u.value, password: p.value })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      btn.disabled = false; btn.textContent = 'Sign in';
+      if(d && d.ok && d.token){ localStorage.setItem(KEY, d.token); open(); }
+      else { msg.textContent = (d && d.error) ? d.error : 'Login failed'; }
+    })
+    .catch(function(){
+      btn.disabled = false; btn.textContent = 'Sign in';
+      msg.textContent = 'Cannot reach server. Try again.';
+    });
+  }
+
+  btn.addEventListener('click', doLogin);
+  p.addEventListener('keydown', function(e){ if(e.key === 'Enter') doLogin(); });
+  u.addEventListener('keydown', function(e){ if(e.key === 'Enter') p.focus(); });
+  setTimeout(function(){ u.focus(); }, 60);
+  tryToken();
+})();
+</script>
+<!-- ===== END VIK LOGIN GATE ===== -->
+<div class="wrap">
+  <h1>Mandy: post a video to TikTok</h1>
+  <p class="sub">Dream Home + Life. Nothing is posted until you press Post.</p>
+
+  <div class="card" id="accountCard">
+    <div id="accountBox" class="hint">Checking your TikTok connection...</div>
+  </div>
+
+  <div class="card hide" id="postCard">
+    <div class="row">
+      <div class="col">
+        <label class="f" for="videoPick">Video to post</label>
+        <select id="videoPick"></select>
+        <div style="margin-top:12px"><video id="preview" controls playsinline></video></div>
+        <div class="hint" id="durNote"></div>
+      </div>
+      <div class="col">
+        <label class="f" for="title">Caption (you can edit this)</label>
+        <textarea id="title" maxlength="2200"></textarea>
+
+        <label class="f" for="privacy">Who can view this video</label>
+        <select id="privacy"><option value="">Select...</option></select>
+
+        <label class="f">Allow users to</label>
+        <div class="chk" id="cWrap"><input type="checkbox" id="allowComment"><span>Comment</span></div>
+        <div class="chk" id="dWrap"><input type="checkbox" id="allowDuet"><span>Duet</span></div>
+        <div class="chk" id="sWrap"><input type="checkbox" id="allowStitch"><span>Stitch</span></div>
+
+        <label class="f">Disclose video content</label>
+        <div class="chk"><input type="checkbox" id="disclose"><span>This video promotes a brand, product or service</span></div>
+        <div id="discloseBox" class="hide" style="margin-left:27px">
+          <div class="hint" title="You need to indicate if your content promotes yourself, a third party, or both.">You need to indicate if your content promotes yourself, a third party, or both.</div>
+          <div class="chk"><input type="checkbox" id="yourBrand"><span>Your brand</span></div>
+          <div class="chk" id="bcWrap"><input type="checkbox" id="brandedContent"><span>Branded content</span></div>
+          <div class="hint" id="labelNote"></div>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="consent" style="margin-top:18px"></p>
+    <button class="btn" id="postBtn" disabled>Post to TikTok</button>
+    <span class="hint" id="postHint" style="margin-left:10px"></span>
+    <p id="result" style="margin-top:14px"></p>
+  </div>
+</div>
+<script>
+(function(){
+  var API='https://fincop-backend.onrender.com', KEY='vikDashToken';
+  var MUSIC='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en';
+  var BRAND='https://www.tiktok.com/legal/page/global/bc-policy/en';
+  var NAMES={PUBLIC_TO_EVERYONE:'Everyone',MUTUAL_FOLLOW_FRIENDS:'Friends (followers you follow back)',FOLLOWER_OF_CREATOR:'Followers',SELF_ONLY:'Only me'};
+  var $=function(id){return document.getElementById(id);};
+  var creator=null, videos=[], busy=false;
+  function tok(){return localStorage.getItem(KEY)||'';}
+  function api(path,opt){opt=opt||{};opt.headers=Object.assign({'x-vik-token':tok(),'Content-Type':'application/json'},opt.headers||{});return fetch(API+path,opt).then(function(r){if(r.status===401)throw new Error('signin');return r.json();});}
+  function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  function showAccount(){
+    var box=$('accountBox');
+    if(!creator){box.textContent='Checking your TikTok connection...';return;}
+    if(!creator.keysSet){box.innerHTML='<span class="err">TikTok keys are not set on the server yet.</span>';return;}
+    if(!creator.connected){
+      box.innerHTML='<p style="margin:0 0 12px">TikTok is not connected yet.</p><button class="btn" id="connectBtn">Connect TikTok</button>';
+      $('connectBtn').onclick=function(){location.href=API+'/tiktok-connect?t='+encodeURIComponent(tok());};
+      return;
+    }
+    if(creator.canPost===false){
+      box.innerHTML='<p class="err" style="margin:0 0 10px">TikTok says this account cannot post right now. Please try again later.</p><p class="hint" style="margin:0 0 12px">'+esc(creator.problem)+'</p><button class="btn ghost" id="discBtn">Disconnect</button>';
+      $('discBtn').onclick=disconnect; return;
+    }
+    box.innerHTML='<div class="who"><img alt="" src="'+esc(creator.avatar)+'"><div><div style="font-weight:600">Posting to: '+esc(creator.nickname)+'</div><div class="hint">@'+esc(creator.username)+' on TikTok</div></div><div style="flex:1"></div><button class="btn ghost" id="discBtn">Disconnect</button></div>';
+    $('discBtn').onclick=disconnect;
+    $('postCard').classList.remove('hide');
+    var p=$('privacy'); p.innerHTML='<option value="">Select...</option>';
+    (creator.privacyOptions||[]).forEach(function(o){var op=document.createElement('option');op.value=o;op.textContent=NAMES[o]||o;p.appendChild(op);});
+    [['allowComment','cWrap',creator.commentDisabled],['allowDuet','dWrap',creator.duetDisabled],['allowStitch','sWrap',creator.stitchDisabled]].forEach(function(x){
+      $(x[0]).checked=false; $(x[0]).disabled=!!x[2]; $(x[1]).classList.toggle('off',!!x[2]);
+    });
+    refresh();
+  }
+  function disconnect(){api('/tiktok-disconnect',{method:'POST',body:'{}'}).then(function(){location.href=location.pathname;});}
+
+  function refresh(){
+    var disc=$('disclose').checked, yb=$('yourBrand').checked, bc=$('brandedContent').checked, priv=$('privacy').value;
+    $('discloseBox').classList.toggle('hide',!disc);
+    var only=[].slice.call($('privacy').options).filter(function(o){return o.value==='SELF_ONLY';})[0];
+    if(only){only.disabled=disc&&bc; only.title=(disc&&bc)?'Branded content visibility cannot be set to private.':'';}
+    if(disc&&bc&&priv==='SELF_ONLY'){$('privacy').value='';priv='';}
+    $('labelNote').textContent=!disc?'':(bc?"Your video will be labeled as 'Paid partnership'":(yb?"Your video will be labeled as 'Promotional content'":''));
+    var both=disc&&bc;
+    $('consent').innerHTML='By posting, you agree to TikTok\'s '+(both?'<a target="_blank" rel="noopener" href="'+BRAND+'">Branded Content Policy</a> and ':'')+'<a target="_blank" rel="noopener" href="'+MUSIC+'">Music Usage Confirmation</a>.';
+    var v=$('preview'), tooLong=creator&&creator.maxSeconds&&v.duration&&v.duration>creator.maxSeconds;
+    $('durNote').innerHTML=tooLong?'<span class="err">This video is longer than TikTok allows for this account ('+creator.maxSeconds+' seconds).</span>':'';
+    var why='';
+    if(!$('videoPick').value) why='Choose a video.';
+    else if(tooLong) why='Video is too long.';
+    else if(!priv) why='Choose who can view this video.';
+    else if(disc&&!yb&&!bc) why='You need to indicate if your content promotes yourself, a third party, or both.';
+    $('postBtn').disabled=busy||!!why; $('postHint').textContent=busy?'':why;
+  }
+
+  function pickVideo(){
+    var v=videos[$('videoPick').selectedIndex]; if(!v)return;
+    $('preview').src=v.url; $('title').value=v.caption||''; refresh();
+  }
+
+  function post(){
+    if(busy)return; busy=true; refresh();
+    var r=$('result'); r.className=''; r.textContent='Sending to TikTok...';
+    var disc=$('disclose').checked;
+    api('/tiktok-post',{method:'POST',body:JSON.stringify({confirmed:true,videoUrl:$('videoPick').value,title:$('title').value,privacy:$('privacy').value,
+      allowComment:$('allowComment').checked,allowDuet:$('allowDuet').checked,allowStitch:$('allowStitch').checked,
+      yourBrand:disc&&$('yourBrand').checked,brandedContent:disc&&$('brandedContent').checked})})
+    .then(function(d){
+      if(!d.ok){busy=false;refresh();r.className='err';r.textContent='TikTok did not accept the post: '+d.error;return;}
+      r.textContent='Sent. TikTok is processing the video. It can take a few minutes to appear on your profile.';
+      var tries=0;(function poll(){
+        tries++; api('/tiktok-post-status?id='+encodeURIComponent(d.publishId)).then(function(s){
+          var st=s.status||'';
+          if(st==='PUBLISH_COMPLETE'){busy=false;refresh();r.className='good';r.textContent='Posted. The video is now on your TikTok profile.';return;}
+          if(st==='FAILED'){busy=false;refresh();r.className='err';r.textContent='TikTok could not publish the video'+(s.reason?': '+s.reason:'.');return;}
+          if(tries>40){busy=false;refresh();r.textContent='Still processing on TikTok. Check your profile in a few minutes.';return;}
+          r.textContent='TikTok is processing the video ('+(st||'working')+'). It can take a few minutes to appear on your profile.';
+          setTimeout(poll,6000);
+        }).catch(function(){setTimeout(poll,8000);});
+      })();
+    }).catch(function(e){busy=false;refresh();r.className='err';r.textContent=e.message==='signin'?'Please sign in again.':'Could not reach the server. Nothing was posted.';});
+  }
+
+  ['privacy','allowComment','allowDuet','allowStitch','disclose','yourBrand','brandedContent'].forEach(function(id){$(id).addEventListener('change',refresh);});
+  $('videoPick').addEventListener('change',pickVideo);
+  $('preview').addEventListener('loadedmetadata',refresh);
+  $('postBtn').addEventListener('click',post);
+
+  function load(){
+    if(!tok()){setTimeout(load,1500);return;}
+    api('/tiktok-creator').then(function(c){creator=c;showAccount();
+      if(c.connected&&c.canPost!==false) return api('/tiktok-videos').then(function(v){videos=v.videos||[];var s=$('videoPick');s.innerHTML='';videos.forEach(function(x){var o=document.createElement('option');o.value=x.url;o.textContent=x.title||x.url;s.appendChild(o);});pickVideo();});
+    }).catch(function(e){ if(e.message==='signin'){localStorage.removeItem(KEY);setTimeout(load,1500);} else {$('accountBox').innerHTML='<span class="err">Could not reach the server. Reload the page to try again.</span>';} });
+  }
+  var q=new URLSearchParams(location.search);
+  if(q.get('connected')==='0'){$('accountBox').innerHTML='<span class="err">TikTok was not connected. Please try again.</span>';setTimeout(load,2500);} else load();
+})();
+</script>
+</body>
+</html>
