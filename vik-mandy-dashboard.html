@@ -259,18 +259,18 @@
     <div class="card" id="mvCard">
       <h2>Ready to post — videos and pictures</h2>
       <p class="hint">Add a video or a JPG/PNG picture here. Mandy picks the next free day for it. Read the caption, then press Approve. Mandy posts only approved items, on their day, to the places you tick. Change anything after approving and the approval is taken away until you approve again.</p>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:10px;">
-        <div style="border:1px dashed var(--line); border-radius:8px; padding:10px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:10px;">
+        <div style="border:1px dashed var(--line); border-radius:8px; padding:10px; min-width:0; overflow:hidden;">
           <div style="font-weight:700; font-size:13px; margin-bottom:6px;">For Facebook, Instagram and TikTok</div>
-          <input type="file" id="mvFile" accept="video/*,image/jpeg,image/png" multiple style="font-size:13px;">
+          <input type="file" id="mvFile" accept="video/*,image/jpeg,image/png" multiple style="font-size:13px; width:100%; max-width:100%; box-sizing:border-box;">
         </div>
-        <div style="border:1px dashed var(--line); border-radius:8px; padding:10px;">
+        <div style="border:1px dashed var(--line); border-radius:8px; padding:10px; min-width:0; overflow:hidden;">
           <div style="font-weight:700; font-size:13px; margin-bottom:6px;">For YouTube (Life &amp; Loans)</div>
-          <input type="file" id="mvFileYt" accept="video/*" multiple style="font-size:13px;">
+          <input type="file" id="mvFileYt" accept="video/*" multiple style="font-size:13px; width:100%; max-width:100%; box-sizing:border-box;">
         </div>
-        <div style="border:1px dashed #0a66c2; border-radius:8px; padding:10px;">
+        <div style="border:1px dashed #0a66c2; border-radius:8px; padding:10px; min-width:0; overflow:hidden;">
           <div style="font-weight:700; font-size:13px; margin-bottom:6px;">For LinkedIn — picture or video with your post</div>
-          <input type="file" id="mvFileLi" accept="video/*,image/jpeg,image/png" multiple style="font-size:13px;">
+          <input type="file" id="mvFileLi" accept="video/*,image/jpeg,image/png" multiple style="font-size:13px; width:100%; max-width:100%; box-sizing:border-box;">
         </div>
       </div>
       <div id="mvUpMsg" style="font-size:13px; color:var(--slate); margin-bottom:12px;"></div>
@@ -1178,10 +1178,10 @@ window.nlUnapprove = function(){
       var left=el('div',{style:'width:170px;'});
       var media = it.kind==='text' ? el('div',{style:'width:170px; padding:18px 8px; border-radius:6px; background:#eef4fb; color:#0a66c2; font-weight:700; text-align:center;'},'Written post') : it.kind==='image' ? el('img',{src:it.url,style:'width:170px; border-radius:6px; background:#000;'}) : el('video',{src:it.url,controls:true,preload:'metadata',style:'width:170px; max-height:300px; border-radius:6px; background:#000;'});
       left.appendChild(media); if(it.kind!=='text') left.appendChild(el('div',{style:'font-size:11px; color:var(--slate); margin-top:4px; word-break:break-all;'},it.fileName+' · '+(it.bytes/1048576).toFixed(1)+' MB'));
-      var right=el('div',{style:'flex:1; min-width:260px;'});
+      var right=el('div',{style:'flex:1; min-width:0; flex-basis:260px;'});
       right.appendChild(el('div',{style:'font-weight:700; margin-bottom:6px; color:'+(COLOR[it.status]||'#333')},LABEL[it.status]||it.status));
       var locked = it.status==='posted'||it.status==='posting';
-      var cap=el('textarea',{value:it.caption,placeholder:it.toLinkedin?'Write your LinkedIn post here. End with a hook word: TEAM VIK, HIRING or CAREER for recruiting; RATE or DREAM for clients':'Caption (end with your hook word: RATE, DREAM or TEAM VIK)',disabled:locked,style:'width:100%; min-height:90px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-family:var(--sans); font-size:13px;'});
+      var cap=el('textarea',{value:it.caption,placeholder:it.toLinkedin?'Write your LinkedIn post here. End with a hook word: TEAM VIK, HIRING or CAREER for recruiting; RATE or DREAM for clients':'Caption (end with your hook word: RATE, DREAM or TEAM VIK)',disabled:locked,style:'width:100%; box-sizing:border-box; min-height:90px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-family:var(--sans); font-size:13px;'});
       right.appendChild(cap);
       var count=el('div',{style:'font-size:11px; color:var(--slate); margin-top:2px;'}); right.appendChild(count);
       var row=el('div',{style:'display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:8px 0;'});
