@@ -256,6 +256,12 @@
       <div id="liStatus" style="font-size:13px; margin-bottom:12px;">Checking…</div>
       <button id="liBtn" type="button" style="padding:9px 16px; border:0; border-radius:6px; background:#0a66c2; color:#fff; font-weight:600; cursor:pointer; display:none;">Connect LinkedIn</button>
     </div>
+    <div class="card" id="ttCard">
+      <h2>Posting access — TikTok</h2>
+      <p class="hint">This gives Mandy permission to post videos on your own TikTok account. It does not post anything by itself. If TikTok's key ever runs out, press Connect again: TikTok asks you to allow it, and Mandy gets a fresh key.</p>
+      <div id="ttStatus" style="font-size:13px; margin-bottom:12px;">Checking…</div>
+      <button id="ttBtn" type="button" style="padding:9px 16px; border:0; border-radius:6px; background:#111827; color:#fff; font-weight:600; cursor:pointer; display:none;">Connect TikTok</button>
+    </div>
     <div class="card" id="mvCard">
       <h2>Ready to post — videos and pictures</h2>
       <p class="hint">Add a video or a JPG/PNG picture here. Mandy picks the next free day for it. Read the caption, then press Approve. Mandy posts only approved items, on their day, to the places you tick. Change anything after approving and the approval is taken away until you approve again.</p>
@@ -1150,6 +1156,29 @@ window.nlUnapprove = function(){
       st.innerHTML=''; lines.forEach(function(t){ var d=document.createElement('div'); d.textContent=t; st.appendChild(d); });
       btn.textContent='Connect again'; btn.style.display='inline-block';
     }).catch(function(){ st.textContent=note+'Could not check right now.'; btn.style.display='inline-block'; });
+  }
+  show();
+})();
+</script>
+
+<script>
+// TikTok: show who is connected and offer Connect / Connect again (same pattern as LinkedIn above).
+(function(){
+  var API='https://fincop-backend.onrender.com';
+  function tok(){ try { return localStorage.getItem('vikDashToken')||''; } catch(e){ return ''; } }
+  var st=document.getElementById('ttStatus'), btn=document.getElementById('ttBtn');
+  if(!st||!btn) return;
+  btn.onclick=function(){ location.href=API+'/tiktok-connect?t='+encodeURIComponent(tok()); };
+  function show(){
+    if(!tok()){ setTimeout(show,1500); return; }
+    fetch(API+'/tiktok-creator',{headers:{'x-vik-token':tok()}}).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok){ st.textContent='Could not check right now.'; btn.style.display='inline-block'; return; }
+      if(!j.keysSet){ st.textContent='One step is left on Render: the TikTok keys have not been pasted yet.'; btn.style.display='none'; return; }
+      if(!j.connected){ st.textContent='Not connected yet.'; btn.textContent='Connect TikTok'; btn.style.display='inline-block'; return; }
+      if(j.canPost===false){ st.textContent='TikTok did not answer for this account. Press Connect again.'; btn.textContent='Connect again'; btn.style.display='inline-block'; return; }
+      st.textContent='Connected as '+(j.nickname||j.username||'?')+(j.username?(' (@'+j.username+')'):'')+'.';
+      btn.textContent='Connect again'; btn.style.display='inline-block';
+    }).catch(function(){ st.textContent='Could not check right now.'; btn.style.display='inline-block'; });
   }
   show();
 })();
