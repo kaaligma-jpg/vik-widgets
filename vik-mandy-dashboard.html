@@ -1197,6 +1197,12 @@ window.nlUnapprove = function(){
       var l3=el('label',null,' TikTok'); l3.insertBefore(tt,l3.firstChild); var l4=el('label',null,' YouTube'); l4.insertBefore(yt,l4.firstChild);
       var tm=el('input',{type:'time',value:it.postTime||'10:00',disabled:locked,style:'padding:6px 8px; border:1px solid var(--line); border-radius:6px;'});
       row.appendChild(el('span',{style:'font-weight:700;'},'Schedule:')); row.appendChild(day); row.appendChild(tm); row.appendChild(el('span',{style:'color:var(--slate);'},'Toronto time')); row.appendChild(l1); row.appendChild(l2); row.appendChild(l3); row.appendChild(l4); row.appendChild(l5);
+      // Each card shows only the places of the box it came from: LinkedIn box -> LinkedIn, YouTube box -> YouTube, first box -> Facebook, Instagram, TikTok.
+      var grp = (it.toLinkedin&&!it.toFacebook&&!it.toInstagram&&!it.toTiktok&&!it.toYoutube)?'li' : (it.toYoutube&&!it.toFacebook&&!it.toInstagram&&!it.toTiktok&&!it.toLinkedin)?'yt' : (!it.toYoutube&&!it.toLinkedin)?'social':'all';
+      if(grp==='li'){ l1.style.display=l2.style.display=l3.style.display=l4.style.display='none'; }
+      if(grp==='yt'){ l1.style.display=l2.style.display=l3.style.display=l5.style.display='none'; }
+      if(grp==='social'){ l4.style.display=l5.style.display='none'; }
+      right.insertBefore(el('div',{style:'font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:'+({li:'#0a66c2',yt:'#b91c1c',social:'#475569',all:'#475569'})[grp]+'; margin-bottom:2px;'},({li:'LinkedIn post',yt:'YouTube video',social:'Facebook / Instagram / TikTok',all:'Several places'})[grp]), right.firstChild);
       right.appendChild(row);
       var extra=el('div',{style:'display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:6px 0;'});
       var ttSel=el('select',{disabled:locked,style:'padding:6px 8px; border:1px solid var(--line); border-radius:6px;'});
