@@ -153,12 +153,16 @@
   .name-cell{ font-weight:600; }
   .name-cell .meta{ font-weight:400; color:var(--slate); font-size:12px; margin-top:2px; }
   .code-tag{ font-size:11px; color:var(--brass); font-weight:600; }
-  /* Automatic lead follow-up */
-  .lf-bar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; padding:8px 12px; border:1px solid #d7dce5; border-radius:9px; background:#f7f8fb; font-size:13px; color:#14284b; }
-  .lf-bar b.on{ color:#12733b; } .lf-bar b.off{ color:#8a2a2a; }
+  /* Mandy lead follow-up */
+  .lf-bar{ display:none; flex-direction:column; gap:6px; margin:0 0 10px; padding:8px 12px; border:1px solid #d7dce5; border-radius:9px; background:#f7f8fb; font-size:13px; color:#14284b; }
+  .lf-top{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .lf-bar b.on{ color:#12733b; } .lf-bar b.off{ color:#14284b; }
+  .lf-wait-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:5px 0; border-top:1px solid #e4e7ee; }
+  .lf-wait-row a{ font-weight:600; color:#14284b; min-width:150px; } .lf-wait-row span{ flex:1; color:#445; }
   .lf-chip{ display:block; margin-top:4px; font-size:11px; color:#445; white-space:nowrap; }
-  .lf-chip.paused{ color:#9a6500; } .lf-chip.stopped{ color:#8a2a2a; }
+  .lf-chip.paused{ color:#9a6500; } .lf-chip.stopped{ color:#8a2a2a; } .lf-chip.waiting{ color:#9a6500; font-weight:600; }
   .lf-box{ margin:6px 0 12px; padding:9px 12px; border:1px solid #d7dce5; border-radius:9px; background:#f7f8fb; font-size:13px; color:#14284b; }
+  .lf-msg{ white-space:pre-wrap; margin:8px 0 2px; padding:10px 12px; background:#fff; border:1px solid #d7dce5; border-radius:7px; font-size:13px; line-height:1.45; max-height:260px; overflow:auto; }
   .lf-box .lf-actions{ margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; }
 
   .badge{
@@ -4959,7 +4963,7 @@ document.getElementById('sortBy').addEventListener('change', render);
 document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') closeOverlay(); });
 
 populateFilterOptions();
-// ===== Automatic lead follow-up (Level 1 no answer, Level 2 after discovery, Level 3 application) =====
+// ===== Mandy lead follow-up: Lead (no answer) and Discovery (spoke once, then silent) =====
 const LF_API = 'https://fincop-backend.onrender.com/lead-followup';
 var lfState = null;
 var lfOpenId = null;
@@ -4971,20 +4975,25 @@ function lfChip(id){
   if(!k) return '';
   if(k.stopped) return '<span class="lf-chip stopped">Follow-up stopped</span>';
   if(k.paused) return '<span class="lf-chip paused">Follow-up paused</span>';
+  if(k.waiting) return '<span class="lf-chip waiting">Waiting for your OK: ' + escapeHtml(k.waiting.label.split(':')[0]) + '</span>';
   if(!k.level || !k.next) return '';
-  if(!lfState.enabled) return '';
   return '<span class="lf-chip">Next: ' + escapeHtml(k.next.label.split(':')[0]) + ' ' + escapeHtml(lfShortDay(k.next.day)) + '</span>';
 }
 function lfDetail(id){
   lfOpenId = id;
   if(!lfState) return '';
   const k = (lfState.cards && lfState.cards[id]) || { level:0 };
-  let line;
-  if(k.stopped) line = '<b>Follow-up stopped</b>' + (k.stoppedBy ? ' (' + escapeHtml(k.stoppedBy) + ')' : '') + '. No automatic messages go to this person.';
-  else if(!lfState.enabled) line = '<b>Automatic follow-up is off</b> for the whole pipeline. Nothing is being sent.';
+  let line, extra = '';
+  if(k.stopped) line = '<b>Follow-up stopped</b>' + (k.stoppedBy ? ' (' + escapeHtml(k.stoppedBy) + ')' : '') + '. Mandy sends nothing to this person.';
   else if(k.paused) line = '<b>Follow-up paused</b> for this person.';
-  else if(!k.level) line = '<b>No automatic follow-up</b> on this card. It starts when the stage moves to Discovery or Application.';
-  else line = '<b>Level ' + k.level + ': ' + escapeHtml(k.levelName) + '.</b> ' + (k.next ? 'Next: ' + escapeHtml(k.next.label) + ', ' + escapeHtml(lfShortDay(k.next.day)) + '.' : 'Nothing more is scheduled.') + ' Sent so far: ' + (k.sent || 0) + '.';
+  else if(!k.level) line = '<b>No Mandy follow-up on this card.</b> It runs for a new Lead, and again when the stage moves to Discovery.';
+  else if(k.waiting){
+    line = '<b>' + escapeHtml(k.levelName) + '.</b> This message is ready and waiting for your OK:';
+    extra = '<div class="lf-msg">' + (k.waiting.subject ? '<b>Subject: ' + escapeHtml(k.waiting.subject) + '</b>\n\n' : '') + escapeHtml(k.waiting.text) + '</div>' +
+      '<div class="lf-actions"><button class="btn small" onclick="lfApprove(\'' + id + '\',\'' + k.waiting.key + '\',\'send\')">Send this ' + (k.waiting.channel === 'sms' ? 'text' : 'email') + '</button>' +
+      '<button class="btn small secondary" onclick="lfApprove(\'' + id + '\',\'' + k.waiting.key + '\',\'skip\')">Skip it</button></div>';
+  }
+  else line = '<b>' + escapeHtml(k.levelName) + '.</b> ' + (k.next ? 'Next: ' + escapeHtml(k.next.label) + ', ' + escapeHtml(lfShortDay(k.next.day)) + '.' : 'Nothing more is scheduled.') + ' Sent so far: ' + (k.sent || 0) + '.';
   let btns = '';
   if(!k.stopped){
     btns += k.paused
@@ -4994,19 +5003,26 @@ function lfDetail(id){
       ? '<button class="btn small" style="background:#8a2a2a;" onclick="lfCard(\'' + id + '\',\'stop\')">Confirm: stop all messages for good</button>'
       : '<button class="btn small secondary" onclick="lfArm(\'stop:' + id + '\')">Not interested</button>';
   }
-  return '<div class="lf-box">' + line + (btns ? '<div class="lf-actions">' + btns + '</div>' : '') + '</div>';
+  return '<div class="lf-box">' + line + extra + (btns ? '<div class="lf-actions">' + btns + '</div>' : '') + '</div>';
 }
 function lfRenderBar(){
   const bar = document.getElementById('lfBar');
   if(!bar) return;
   if(!lfState){ bar.style.display = 'none'; return; }
   bar.style.display = 'flex';
-  const active = Object.keys(lfState.cards || {}).filter(id => { const k = lfState.cards[id]; return k.level && !k.paused && !k.stopped && k.next; }).length;
   let btn;
-  if(lfState.enabled) btn = lfArmed === 'off' ? '<button class="btn small" onclick="lfSwitch(false)">Confirm: turn off</button>' : '<button class="btn small secondary" onclick="lfArm(\'off\')">Turn off</button>';
-  else btn = lfArmed === 'on' ? '<button class="btn small" onclick="lfSwitch(true)">Confirm: start sending to new leads</button>' : '<button class="btn small secondary" onclick="lfArm(\'on\')">Turn on</button>';
-  bar.innerHTML = '<span>Automatic follow-up: <b class="' + (lfState.enabled ? 'on">ON' : 'off">OFF') + '</b>' +
-    (lfState.enabled ? ' &middot; ' + active + ' in a sequence' : ' &middot; nothing is being sent') + '</span>' + btn;
+  if(lfState.auto) btn = lfArmed === 'off' ? '<button class="btn small" onclick="lfSwitch(false)">Confirm: ask me first again</button>' : '<button class="btn small secondary" onclick="lfArm(\'off\')">Turn automatic OFF</button>';
+  else btn = lfArmed === 'on' ? '<button class="btn small" onclick="lfSwitch(true)">Confirm: send without asking me</button>' : '<button class="btn small secondary" onclick="lfArm(\'on\')">Turn automatic ON</button>';
+  const w = lfState.waiting || [];
+  let list = '';
+  if(w.length){
+    list = '<div class="lf-wait">' + w.map(function(x){
+      return '<div class="lf-wait-row"><a href="#" onclick="event.preventDefault(); openDetail(\'' + x.id + '\')">' + escapeHtml(x.name) + '</a><span>' + escapeHtml(x.label) + '</span>' +
+        '<button class="btn small" onclick="openDetail(\'' + x.id + '\')">Read and decide</button></div>';
+    }).join('') + '</div>';
+  }
+  bar.innerHTML = '<div class="lf-top"><span>Mandy follow-up: <b class="' + (lfState.auto ? 'on">AUTOMATIC' : 'off">ASKS YOU FIRST') + '</b>' +
+    (lfState.auto ? ' &middot; messages go out without asking' : ' &middot; ' + (w.length ? w.length + ' waiting for your OK' : 'nothing waiting')) + '</span>' + btn + '</div>' + list;
 }
 function lfRedraw(){
   lfRenderBar();
@@ -5023,24 +5039,18 @@ async function lfRefresh(){
     if(j && j.ok){ lfState = j; lfRedraw(); }
   } catch(e){}
 }
-async function lfSwitch(on){
+async function lfPost(path, body, okMsg){
   lfArmed = '';
   try {
-    const r = await fetch(LF_API + '/switch', { method:'POST', headers: lfHeaders(), body: JSON.stringify({ enabled: on }) });
+    const r = await fetch(LF_API + path, { method:'POST', headers: lfHeaders(), body: JSON.stringify(body) });
     const j = await r.json();
-    showToast(j && j.ok ? ('Automatic follow-up is ' + (j.enabled ? 'ON' : 'OFF')) : 'Could not change it');
-  } catch(e){ showToast('Could not change it'); }
+    showToast(j && j.ok ? okMsg(j) : ((j && j.error) || 'Could not do that'));
+  } catch(e){ showToast('Could not do that'); }
   lfRefresh();
 }
-async function lfCard(id, action){
-  lfArmed = '';
-  try {
-    const r = await fetch(LF_API + '/card', { method:'POST', headers: lfHeaders(), body: JSON.stringify({ id: id, action: action }) });
-    const j = await r.json();
-    showToast(j && j.ok ? (action === 'pause' ? 'Follow-up paused' : action === 'resume' ? 'Follow-up resumed' : 'Follow-up stopped') : 'Could not save');
-  } catch(e){ showToast('Could not save'); }
-  lfRefresh();
-}
+function lfSwitch(on){ return lfPost('/switch', { auto: on }, function(j){ return j.auto ? 'Mandy now sends without asking' : 'Mandy asks you first'; }); }
+function lfCard(id, action){ return lfPost('/card', { id: id, action: action }, function(){ return action === 'pause' ? 'Follow-up paused' : action === 'resume' ? 'Follow-up resumed' : 'Follow-up stopped'; }); }
+function lfApprove(id, key, action){ return lfPost('/approve', { id: id, key: key, action: action }, function(){ return action === 'send' ? 'Sent' : 'Skipped'; }); }
 setInterval(lfRefresh, 60000);
 setTimeout(lfRefresh, 1500);
 // ===== End automatic lead follow-up =====
