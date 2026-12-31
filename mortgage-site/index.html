@@ -8,7 +8,9 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  gtag('config', 'AW-18667181856');
 </script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18667181856"></script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Mortgage Broker Ontario | Reverse &amp; Private Mortgages — Dream Home + Life</title>
@@ -1165,7 +1167,7 @@
         });
         if (!res.ok) throw new Error('lead endpoint returned ' + res.status);
         applyForm.querySelectorAll('.wz-step, .wz-nav, .wz-top').forEach(el => { el.hidden = true; });
-        try { gtag('event', 'generate_lead', { lead_purpose: purpose }); } catch (e) {}
+        try { gtag('event', 'generate_lead', { lead_purpose: purpose }); gtag('event', 'conversion', { send_to: 'AW-18667181856/fMzBCP7Hv9kdEKCumsVF' }); } catch (e) {}
         statusEl.style.fontSize = '1.05rem';
         statusEl.textContent = 'Thank you, ' + fname + '. Your details are with Vikas. He will be in touch shortly.';
       } catch (err) {
