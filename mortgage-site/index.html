@@ -381,6 +381,40 @@
     #apply .apply-info > .contact-info{order:5;}
   }
 
+
+  /* ---------- GET STARTED: step-by-step form ---------- */
+  #applyForm fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:16px;}
+  #applyForm fieldset[hidden],#applyForm [hidden]{display:none!important;}
+  #applyForm legend{padding:0;margin:0 0 4px;font-family:inherit;font-size:1.35rem;line-height:1.25;color:var(--stone-100);font-weight:600;}
+  .wz-soft{font-size:0.85rem;font-weight:400;color:#9fb0a5;}
+  .wz-top{display:grid;gap:8px;}
+  .wz-bar{height:4px;border-radius:4px;background:rgba(232,213,172,0.18);overflow:hidden;}
+  .wz-bar span{display:block;height:100%;width:16%;background:var(--brass-500);transition:width .25s ease;}
+  .wz-count{margin:0;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--brass-200);}
+  .wz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .wz-opt{
+    text-align:left;background:rgba(250,247,240,0.06);border:1px solid rgba(232,213,172,0.28);
+    color:var(--stone-100);padding:13px 14px;border-radius:var(--radius);
+    font-family:'Inter',sans-serif;font-size:0.95rem;line-height:1.3;cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  .wz-opt:hover{border-color:var(--brass-500);}
+  .wz-opt:focus-visible,.wz-back:focus-visible{outline:2px solid var(--brass-500);outline-offset:2px;}
+  .wz-opt.on{background:var(--brass-500);border-color:var(--brass-500);color:var(--fir-950);font-weight:600;}
+  .wz-note{margin:0;font-size:0.86rem;line-height:1.5;color:#c9d3cb;}
+  .wz-recap{margin:0;font-size:0.84rem;color:var(--brass-200);}
+  .wz-recap:empty{display:none;}
+  .wz-yn{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--stone-100);font-size:0.95rem;}
+  .wz-yn > span{flex:1 1 180px;}
+  .wz-mini{display:flex;gap:8px;grid-template-columns:none;}
+  .wz-mini .wz-opt{padding:8px 16px;text-align:center;}
+  .wz-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .wz-nav{display:flex;align-items:center;gap:16px;margin-top:6px;}
+  .wz-back{background:none;border:0;color:var(--brass-200);font-family:'Inter',sans-serif;font-size:0.92rem;cursor:pointer;padding:10px 4px;text-decoration:underline;text-underline-offset:3px;}
+  @media(max-width:520px){.wz-opt{font-size:0.9rem;padding:12px 12px;}}
+  @media(max-width:359px){.wz-opts{grid-template-columns:1fr;}.wz-mini{display:flex;}.wz-two{grid-template-columns:1fr;}#applyForm legend{font-size:1.2rem;}}
+  @media(prefers-reduced-motion:reduce){.wz-bar span,.wz-opt{transition:none;}}
+
   /* ---------- FOOTER ---------- */
   footer{background:var(--fir-950);color:#8a9990;padding:44px 0 30px;font-size:0.82rem;}
   footer .foot-top{
@@ -862,69 +896,114 @@
 </li>
 </ul>
 </div>
-<form class="reveal" id="applyForm">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+<form class="reveal" id="applyForm" novalidate>
+<div class="wz-top">
+<div class="wz-bar"><span id="wzFill"></span></div>
+<p class="wz-count" id="wzCount">Step 1 of 6</p>
+</div>
+
+<fieldset class="wz-step" data-step="1">
+<legend>What can I help you with?</legend>
+<div class="wz-opts" data-name="purpose">
+<button type="button" class="wz-opt" data-v="First home purchase">Buying my first home</button>
+<button type="button" class="wz-opt" data-v="Purchase">Buying my next home</button>
+<button type="button" class="wz-opt" data-v="Renewal">My mortgage is up for renewal</button>
+<button type="button" class="wz-opt" data-v="Refinance">Refinance or combine debts</button>
+<button type="button" class="wz-opt" data-v="HELOC">Home equity line (HELOC)</button>
+<button type="button" class="wz-opt" data-v="Private 2nd Mortgage">Second or private mortgage</button>
+<button type="button" class="wz-opt" data-v="Reverse Mortgage">Reverse mortgage</button>
+<button type="button" class="wz-opt" data-v="Bank said no">My bank said no</button>
+<button type="button" class="wz-opt" data-v="Commercial">Commercial property</button>
+<button type="button" class="wz-opt" data-v="Not sure yet">Not sure yet</button>
+</div>
+</fieldset>
+
+<fieldset class="wz-step" data-step="2" hidden>
+<legend>Tell me about the property</legend>
+<div class="wz-opts" data-name="ptype" data-stay="1">
+<button type="button" class="wz-opt" data-v="House">House</button>
+<button type="button" class="wz-opt" data-v="Townhouse">Townhouse</button>
+<button type="button" class="wz-opt" data-v="Condo">Condo</button>
+<button type="button" class="wz-opt" data-v="2 to 4 units">2 to 4 units</button>
+<button type="button" class="wz-opt" data-v="Cottage or second home">Cottage or second home</button>
+<button type="button" class="wz-opt" data-v="Other">Other</button>
+</div>
+<div class="field">
+<label for="wz_city">City or town</label>
+<input id="wz_city" name="City" placeholder="Brampton" type="text" maxlength="60" autocomplete="address-level2"/>
+</div>
+</fieldset>
+
+<fieldset class="wz-step" data-step="3" hidden>
+<legend id="wzValueLegend">Roughly, what is the home worth?</legend>
+<div class="wz-opts" data-name="value" data-stay="1">
+<button type="button" class="wz-opt" data-v="Under $500K">Under $500K</button>
+<button type="button" class="wz-opt" data-v="$500K to $750K">$500K to $750K</button>
+<button type="button" class="wz-opt" data-v="$750K to $1M">$750K to $1M</button>
+<button type="button" class="wz-opt" data-v="$1M to $1.5M">$1M to $1.5M</button>
+<button type="button" class="wz-opt" data-v="Over $1.5M">Over $1.5M</button>
+<button type="button" class="wz-opt" data-v="Not sure">Not sure</button>
+</div>
+<div class="field">
+<label for="wz_amount" id="wzAmountLabel">Mortgage amount you have in mind (optional)</label>
+<input id="wz_amount" name="Amount" placeholder="$400,000" type="text" inputmode="numeric" maxlength="20"/>
+</div>
+</fieldset>
+
+<fieldset class="wz-step" data-step="4" hidden>
+<legend>When do you need it?</legend>
+<div class="wz-opts" data-name="timing">
+<button type="button" class="wz-opt" data-v="Right away">Right away</button>
+<button type="button" class="wz-opt" data-v="Within 30 days">Within 30 days</button>
+<button type="button" class="wz-opt" data-v="1 to 3 months">1 to 3 months</button>
+<button type="button" class="wz-opt" data-v="3 to 6 months">3 to 6 months</button>
+<button type="button" class="wz-opt" data-v="Just exploring">Just exploring</button>
+</div>
+</fieldset>
+
+<fieldset class="wz-step" data-step="5" hidden>
+<legend>The bigger picture <span class="wz-soft">(optional)</span></legend>
+<p class="wz-note">A home is one part of the plan. These four help me see the rest. Skip any you like.</p>
+<div class="wz-yn"><span>Life insurance in place?</span>
+<div class="wz-opts wz-mini" data-name="life" data-stay="1"><button type="button" class="wz-opt" data-v="Yes">Yes</button><button type="button" class="wz-opt" data-v="No">No</button></div></div>
+<div class="wz-yn"><span>A retirement plan?</span>
+<div class="wz-opts wz-mini" data-name="retirement" data-stay="1"><button type="button" class="wz-opt" data-v="Yes">Yes</button><button type="button" class="wz-opt" data-v="No">No</button></div></div>
+<div class="wz-yn"><span>An education plan for your children?</span>
+<div class="wz-opts wz-mini" data-name="education" data-stay="1"><button type="button" class="wz-opt" data-v="Yes">Yes</button><button type="button" class="wz-opt" data-v="No">No</button><button type="button" class="wz-opt" data-v="Not applicable">N/A</button></div></div>
+<div class="wz-yn"><span>A TFSA or FHSA account?</span>
+<div class="wz-opts wz-mini" data-name="tfsa" data-stay="1"><button type="button" class="wz-opt" data-v="Yes">Yes</button><button type="button" class="wz-opt" data-v="No">No</button></div></div>
+</fieldset>
+
+<fieldset class="wz-step" data-step="6" hidden>
+<legend>Where should I reach you?</legend>
+<p class="wz-recap" id="wzRecap"></p>
+<div class="wz-two">
 <div class="field">
 <label for="fname">First Name</label>
-<input id="fname" name="First Name" placeholder="Jordan" required="" type="text"/>
+<input id="fname" name="First Name" placeholder="Jordan" required="" type="text" autocomplete="given-name"/>
 </div>
 <div class="field">
 <label for="lname">Last Name</label>
-<input id="lname" name="Last Name" placeholder="Lee" required="" type="text"/>
+<input id="lname" name="Last Name" placeholder="Lee" required="" type="text" autocomplete="family-name"/>
 </div>
 </div>
 <div class="field">
 <label for="phone">Phone</label>
-<input id="phone" name="Phone" placeholder="416-887-3861" required="" type="tel"/>
+<input id="phone" name="Phone" placeholder="416-555-0123" required="" type="tel" autocomplete="tel"/>
 </div>
 <div class="field">
 <label for="email">Email</label>
-<input id="email" name="Email" placeholder="you@email.com" required="" type="email"/>
+<input id="email" name="Email" placeholder="you@email.com" required="" type="email" autocomplete="email"/>
 </div>
-<div class="field">
-<label for="purpose">Purpose</label>
-<select id="purpose" name="Purpose">
-<option>Purchase</option>
-<option>Refinance</option>
-<option>Private 2nd Mortgage</option>
-<option>HELOC</option>
-</select>
+<p class="wz-note">No obligation. Vikas reviews your details himself and calls or emails you. Sending this form does not involve a credit check.</p>
+</fieldset>
+
+<div class="wz-nav">
+<button type="button" class="wz-back" id="wzBack" hidden>Back</button>
+<button type="button" class="cta-btn" id="wzNext">Continue</button>
+<button type="submit" class="cta-btn" id="wzSend" hidden>Send my details</button>
 </div>
-<div class="field">
-<label for="q_life">Do you have life insurance?</label>
-<select id="q_life" name="Life Insurance">
-<option value="">Select one...</option>
-<option>Yes</option>
-<option>No</option>
-</select>
-</div>
-<div class="field">
-<label for="q_retirement">Do you have a retirement plan?</label>
-<select id="q_retirement" name="Retirement Plan">
-<option value="">Select one...</option>
-<option>Yes</option>
-<option>No</option>
-</select>
-</div>
-<div class="field">
-<label for="q_education">Do you have an education plan for your children?</label>
-<select id="q_education" name="Education Plan">
-<option value="">Select one...</option>
-<option>Yes</option>
-<option>No</option>
-<option>Not applicable</option>
-</select>
-</div>
-<div class="field">
-<label for="q_tfsa">Do you have a TFSA or FHSA account?</label>
-<select id="q_tfsa" name="TFSA or FHSA">
-<option value="">Select one...</option>
-<option>Yes</option>
-<option>No</option>
-</select>
-</div>
-<button class="cta-btn" style="justify-self:start;margin-top:6px;" type="submit">Submit</button>
-<p class="status" style="font-size:0.85rem;color:var(--brass-200);min-height:1.2em;"></p>
+<p class="status" role="status" aria-live="polite" style="font-size:0.85rem;color:var(--brass-200);min-height:1.2em;"></p>
 </form>
 </div>
 </section>
@@ -968,54 +1047,129 @@
   document.getElementById('year').textContent = new Date().getFullYear();
 
   const applyForm = document.getElementById('applyForm');
-  applyForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const statusEl = applyForm.querySelector('.status');
-    const submitBtn = applyForm.querySelector('button[type="submit"]');
+  (function () {
+    const steps = [...applyForm.querySelectorAll('.wz-step')];
+    const total = steps.length;
+    const ans = {};
+    let cur = 1;
+    const $ = (sel) => applyForm.querySelector(sel);
+    const statusEl = $('.status');
+    const backBtn = $('#wzBack'), nextBtn = $('#wzNext'), sendBtn = $('#wzSend');
+    const buying = () => /purchase/i.test(ans.purpose || '');
 
-    const fname = applyForm.querySelector('#fname').value.trim();
-    const lname = applyForm.querySelector('#lname').value.trim();
-    const phone = applyForm.querySelector('#phone').value.trim();
-    const email = applyForm.querySelector('#email').value.trim();
-    const purpose = applyForm.querySelector('#purpose').value;
-    const qLife = applyForm.querySelector('#q_life').value;
-    const qRetirement = applyForm.querySelector('#q_retirement').value;
-    const qEducation = applyForm.querySelector('#q_education').value;
-    const qTfsa = applyForm.querySelector('#q_tfsa').value;
-    const fullName = `${fname} ${lname}`.trim();
-
-    submitBtn.disabled = true;
-    statusEl.textContent = 'Sending...';
-
-    function fallbackToEmail() {
-      const subject = `New application — ${fname} ${lname}`;
-      const body = `New application from the Dream Home + Life website:\n\nFirst Name: ${fname}\nLast Name: ${lname}\nPhone: ${phone}\nEmail: ${email}\nPurpose: ${purpose}\nLife insurance: ${qLife || '—'}\nRetirement plan: ${qRetirement || '—'}\nEducation plan: ${qEducation || '—'}\nTFSA/FHSA: ${qTfsa || '—'}`;
-      window.location.href = `mailto:viksharma@gopineapple.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      statusEl.textContent = "We couldn't reach our system automatically — your email app should now open with your details pre-filled. Just hit send.";
+    function show(n, focus) {
+      cur = n;
+      steps.forEach(st => { st.hidden = Number(st.dataset.step) !== n; });
+      $('#wzFill').style.width = Math.round((n / total) * 100) + '%';
+      $('#wzCount').textContent = 'Step ' + n + ' of ' + total;
+      backBtn.hidden = n === 1;
+      nextBtn.hidden = n === total;
+      sendBtn.hidden = n !== total;
+      nextBtn.textContent = n === 5 ? 'Continue (or skip)' : 'Continue';
+      statusEl.textContent = '';
+      if (n === 3) {
+        $('#wzValueLegend').textContent = buying() ? 'Roughly, what price range are you looking at?' : 'Roughly, what is the home worth?';
+        $('#wzAmountLabel').textContent = buying() ? 'Down payment you have in mind (optional)' : 'Amount you have in mind (optional)';
+      }
+      if (n === total) {
+        const bits = [ans.purpose, ans.ptype, $('#wz_city').value.trim(), ans.value, ans.timing].filter(Boolean);
+        $('#wzRecap').textContent = bits.length ? 'So far: ' + bits.join(' · ') : '';
+      }
+      if (focus) {
+        const el = steps[n - 1].querySelector('.wz-opt, input');
+        if (el && n === total) el.focus({ preventScroll: true });
+        const top = applyForm.getBoundingClientRect().top;
+        if (top < 0) applyForm.scrollIntoView({ block: 'start' });
+      }
     }
 
-    try {
-      // Sends just this one lead; the server adds it to the pipeline.
-      const res = await fetch('https://fincop-backend.onrender.com/lead', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sourceAgent: 'Website Form',
-          firstName: fname, lastName: lname, phone, email, purpose,
-          life: qLife || '', retirement: qRetirement || '',
-          education: qEducation || '', tfsa: qTfsa || ''
-        })
+    function valid(n) {
+      if (n === 1 && !ans.purpose) { statusEl.textContent = 'Please pick one to continue.'; return false; }
+      if (n === 4 && !ans.timing) { statusEl.textContent = 'Please pick one to continue.'; return false; }
+      return true;
+    }
+
+    applyForm.querySelectorAll('.wz-opts').forEach(group => {
+      group.addEventListener('click', (e) => {
+        const btn = e.target.closest('.wz-opt');
+        if (!btn) return;
+        const name = group.dataset.name;
+        const already = btn.classList.contains('on');
+        group.querySelectorAll('.wz-opt').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); });
+        if (already && group.dataset.stay) { delete ans[name]; return; }
+        btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+        ans[name] = btn.dataset.v;
+        if (!group.dataset.stay) setTimeout(() => show(Math.min(cur + 1, total), true), 160);
       });
-      if (!res.ok) throw new Error('lead endpoint returned ' + res.status);
-      statusEl.textContent = "Thanks — we've received your details. We'll be in touch shortly.";
-      applyForm.reset();
-    } catch (err) {
-      console.error('Application submit to dashboard failed', err);
-      fallbackToEmail();
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
+    });
+
+    nextBtn.addEventListener('click', () => { if (valid(cur)) show(Math.min(cur + 1, total), true); });
+    backBtn.addEventListener('click', () => show(Math.max(cur - 1, 1), true));
+    applyForm.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT' && cur !== total) { e.preventDefault(); nextBtn.click(); }
+    });
+
+    applyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fname = $('#fname').value.trim();
+      const lname = $('#lname').value.trim();
+      const phone = $('#phone').value.trim();
+      const email = $('#email').value.trim();
+      if (!fname || !lname) { statusEl.textContent = 'Please add your first and last name.'; return; }
+      if (!phone && !email) { statusEl.textContent = 'Please add a phone number or an email.'; return; }
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { statusEl.textContent = 'That email does not look right.'; return; }
+
+      const purpose = ans.purpose || '';
+      const city = $('#wz_city').value.trim();
+      const amount = $('#wz_amount').value.trim();
+      const fromAd = /[?&](gclid|gbraid|wbraid)=/.test(location.search);
+      const notes = [
+        ans.ptype ? 'Property: ' + ans.ptype : '',
+        city ? 'City: ' + city : '',
+        ans.value ? (buying() ? 'Price range: ' : 'Home value: ') + ans.value : '',
+        amount ? (buying() ? 'Down payment: ' : 'Amount wanted: ') + amount : '',
+        ans.timing ? 'Timing: ' + ans.timing : '',
+        fromAd ? 'Arrived from a Google ad' : ''
+      ].filter(Boolean).join('. ');
+
+      sendBtn.disabled = true;
+      statusEl.textContent = 'Sending...';
+
+      function fallbackToEmail() {
+        const subject = `New application — ${fname} ${lname}`;
+        const body = `New application from the Dream Home + Life website:\n\nFirst Name: ${fname}\nLast Name: ${lname}\nPhone: ${phone}\nEmail: ${email}\nPurpose: ${purpose}\n${notes}\nLife insurance: ${ans.life || '—'}\nRetirement plan: ${ans.retirement || '—'}\nEducation plan: ${ans.education || '—'}\nTFSA/FHSA: ${ans.tfsa || '—'}`;
+        window.location.href = `mailto:viksharma@gopineapple.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        statusEl.textContent = "We couldn't reach our system automatically — your email app should now open with your details pre-filled. Just hit send.";
+      }
+
+      try {
+        // Sends just this one lead; the server adds it to the pipeline.
+        const res = await fetch('https://fincop-backend.onrender.com/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sourceAgent: 'Website Form',
+            firstName: fname, lastName: lname, phone, email, purpose,
+            life: ans.life || '', retirement: ans.retirement || '',
+            education: ans.education || '', tfsa: ans.tfsa || '',
+            notes
+          })
+        });
+        if (!res.ok) throw new Error('lead endpoint returned ' + res.status);
+        applyForm.querySelectorAll('.wz-step, .wz-nav, .wz-top').forEach(el => { el.hidden = true; });
+        statusEl.style.fontSize = '1.05rem';
+        statusEl.textContent = 'Thank you, ' + fname + '. Your details are with Vikas. He will be in touch shortly.';
+      } catch (err) {
+        console.error('Application submit to dashboard failed', err);
+        fallbackToEmail();
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    applyForm.addEventListener('input', () => { if (statusEl.textContent !== 'Sending...') statusEl.textContent = ''; });
+    show(1, false);
+  })();
 
   const io = new IntersectionObserver((entries) => {
     entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
