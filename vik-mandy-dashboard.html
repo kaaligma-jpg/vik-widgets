@@ -238,6 +238,44 @@
       <p class="hint">These normally run on their own schedule via cron. Use "Run now" to trigger one manually and see the result.</p>
       <div id="jobRows"></div>
     </div>
+    <div class="card" id="brCard">
+      <h2>📖 Book readers</h2>
+      <p class="hint">People who asked on thelawofinterpretation.com for a free Kindle copy of your next book. They are not mortgage leads: nobody here gets a call or a text. Each one got a thank-you email.</p>
+      <div id="brStatus" style="font-size:13px; margin-bottom:10px;">Checking…</div>
+      <div id="brList" style="max-height:320px; overflow:auto;"></div>
+      <button id="brCopy" type="button" style="margin-top:10px; padding:9px 16px; border:0; border-radius:6px; background:#111827; color:#fff; font-weight:600; cursor:pointer; display:none;">Copy all emails</button>
+    </div>
+<script>
+// Book readers: count and list, read with the dashboard login.
+(function(){
+  var API='https://fincop-backend.onrender.com';
+  function tok(){ try { return localStorage.getItem('vikDashToken')||''; } catch(e){ return ''; } }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  var st=document.getElementById('brStatus'), box=document.getElementById('brList'), cp=document.getElementById('brCopy');
+  if(!st||!box||!cp) return;
+  var emails=[];
+  cp.onclick=function(){
+    var text=emails.join(', ');
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ cp.textContent='Copied'; setTimeout(function(){ cp.textContent='Copy all emails'; },1500); }); }
+  };
+  function show(){
+    if(!tok()){ setTimeout(show,1500); return; }
+    fetch(API+'/book-readers',{headers:{'x-vik-token':tok()}}).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok){ st.textContent='Could not check right now.'; return; }
+      if(!j.count){ st.textContent='Nobody has signed up yet.'; box.innerHTML=''; cp.style.display='none'; return; }
+      st.textContent=j.count+(j.count===1?' reader':' readers')+' on the list.';
+      emails=j.readers.map(function(r){return r.email;});
+      var rows=j.readers.map(function(r){
+        var d=r.createdAt?new Date(r.createdAt).toLocaleString('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+        return '<tr><td style="padding:6px 10px 6px 0;">'+esc(r.name)+'</td><td style="padding:6px 10px 6px 0;">'+esc(r.email)+'</td><td style="padding:6px 10px 6px 0;">'+esc(r.book)+'</td><td style="padding:6px 0; white-space:nowrap;">'+esc(d)+'</td></tr>';
+      }).join('');
+      box.innerHTML='<table style="width:100%; border-collapse:collapse; font-size:13px;"><thead><tr style="text-align:left;"><th style="padding:6px 10px 6px 0;">Name</th><th style="padding:6px 10px 6px 0;">Email</th><th style="padding:6px 10px 6px 0;">Book</th><th style="padding:6px 0;">Signed up</th></tr></thead><tbody>'+rows+'</tbody></table>';
+      cp.style.display='inline-block';
+    }).catch(function(){ st.textContent='Could not check right now.'; });
+  }
+  show();
+})();
+</script>
     <div style="display:flex; gap:8px; margin-bottom:16px;">
       <button class="filter-tab active" id="tabBtnSocial" style="padding:10px 18px; font-size:13px;" onclick="switchMandyTab('social')">📱 Social Media</button>
       <button class="filter-tab" id="tabBtnNewsletter" style="padding:10px 18px; font-size:13px;" onclick="switchMandyTab('newsletter')">📰 Newsletter</button>
