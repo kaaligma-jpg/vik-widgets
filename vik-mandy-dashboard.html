@@ -258,6 +258,16 @@
     var text=emails.join(', ');
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ cp.textContent='Copied'; setTimeout(function(){ cp.textContent='Copy all emails'; },1500); }); }
   };
+  // Delete asks twice: the first press turns the button into "Sure?", the second removes the reader.
+  box.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest('[data-br-del]'):null;
+    if(!b) return;
+    if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Sure?'; b.style.background='#dc2626'; b.style.color='#fff'; setTimeout(function(){ if(b.isConnected){ b.removeAttribute('data-sure'); b.textContent='Delete'; b.style.background='#fff'; b.style.color='#dc2626'; } },4000); return; }
+    b.disabled=true; b.textContent='Removing…';
+    fetch(API+'/book-readers/delete',{method:'POST',headers:{'x-vik-token':tok(),'Content-Type':'application/json'},body:JSON.stringify({email:b.getAttribute('data-br-del')})})
+      .then(function(r){return r.json();}).then(function(j){ if(j&&j.ok){ show(); } else { b.disabled=false; b.textContent='Could not remove'; } })
+      .catch(function(){ b.disabled=false; b.textContent='Could not remove'; });
+  });
   function show(){
     if(!tok()){ setTimeout(show,1500); return; }
     fetch(API+'/book-readers',{headers:{'x-vik-token':tok()}}).then(function(r){return r.json();}).then(function(j){
@@ -267,9 +277,9 @@
       emails=j.readers.map(function(r){return r.email;});
       var rows=j.readers.map(function(r){
         var d=r.createdAt?new Date(r.createdAt).toLocaleString('en-CA',{timeZone:'America/Toronto',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-        return '<tr><td style="padding:6px 10px 6px 0;">'+esc(r.name)+'</td><td style="padding:6px 10px 6px 0;">'+esc(r.email)+'</td><td style="padding:6px 10px 6px 0;">'+esc(r.book)+'</td><td style="padding:6px 0; white-space:nowrap;">'+esc(d)+'</td></tr>';
+        return '<tr><td style="padding:6px 10px 6px 0;">'+esc(r.name)+'</td><td style="padding:6px 10px 6px 0;">'+esc(r.email)+'</td><td style="padding:6px 10px 6px 0;">'+esc(r.book)+'</td><td style="padding:6px 10px 6px 0; white-space:nowrap;">'+esc(d)+'</td><td style="padding:6px 0; white-space:nowrap;"><a href="mailto:'+encodeURIComponent(r.email)+'?subject='+encodeURIComponent('From Vikas Sharma')+'" style="margin-right:10px; color:#1d4ed8; font-weight:600; text-decoration:none;">Email</a><button type="button" data-br-del="'+esc(r.email)+'" style="padding:4px 10px; border:1px solid #dc2626; border-radius:6px; background:#fff; color:#dc2626; font-weight:600; cursor:pointer;">Delete</button></td></tr>';
       }).join('');
-      box.innerHTML='<table style="width:100%; border-collapse:collapse; font-size:13px;"><thead><tr style="text-align:left;"><th style="padding:6px 10px 6px 0;">Name</th><th style="padding:6px 10px 6px 0;">Email</th><th style="padding:6px 10px 6px 0;">Book</th><th style="padding:6px 0;">Signed up</th></tr></thead><tbody>'+rows+'</tbody></table>';
+      box.innerHTML='<table style="width:100%; border-collapse:collapse; font-size:13px;"><thead><tr style="text-align:left;"><th style="padding:6px 10px 6px 0;">Name</th><th style="padding:6px 10px 6px 0;">Email</th><th style="padding:6px 10px 6px 0;">Book</th><th style="padding:6px 10px 6px 0;">Signed up</th><th style="padding:6px 0;"></th></tr></thead><tbody>'+rows+'</tbody></table>';
       cp.style.display='inline-block';
     }).catch(function(){ st.textContent='Could not check right now.'; });
   }
