@@ -153,6 +153,13 @@
   .name-cell{ font-weight:600; }
   .name-cell .meta{ font-weight:400; color:var(--slate); font-size:12px; margin-top:2px; }
   .code-tag{ font-size:11px; color:var(--brass); font-weight:600; }
+  /* Automatic lead follow-up */
+  .lf-bar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; padding:8px 12px; border:1px solid #d7dce5; border-radius:9px; background:#f7f8fb; font-size:13px; color:#14284b; }
+  .lf-bar b.on{ color:#12733b; } .lf-bar b.off{ color:#8a2a2a; }
+  .lf-chip{ display:block; margin-top:4px; font-size:11px; color:#445; white-space:nowrap; }
+  .lf-chip.paused{ color:#9a6500; } .lf-chip.stopped{ color:#8a2a2a; }
+  .lf-box{ margin:6px 0 12px; padding:9px 12px; border:1px solid #d7dce5; border-radius:9px; background:#f7f8fb; font-size:13px; color:#14284b; }
+  .lf-box .lf-actions{ margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; }
 
   .badge{
     display:inline-block;
@@ -658,6 +665,8 @@
       </select>
       <button class="btn" id="addBtn">+ Add client</button>
     </div>
+
+    <div id="lfBar" class="lf-bar"></div>
 
     <table>
       <thead>
@@ -1248,7 +1257,7 @@ function render(){
       <td>${escapeHtml(c.product||'—')}<div class="meta">${escapeHtml(c.dealCategory||'')}${c.mortgageType? ' · '+escapeHtml(c.mortgageType):''}</div></td>
       <td>${escapeHtml(c.city||'—')}</td>
       <td>${c.age||'—'}${educationPlanBadge(c)}</td>
-      <td><span class="badge ${c.stage}">${STAGE_LABELS[c.stage]||c.stage}</span></td>
+      <td><span class="badge ${c.stage}">${STAGE_LABELS[c.stage]||c.stage}</span>${lfChip(c.id)}</td>
       <td>${c.closingDate||'—'}</td>
       <td>${escapeHtml(c.referralName||c.referralType||'—')}</td>
       <td><button class="call-icon-btn" title="Call now from browser" onclick="event.stopPropagation(); startBrowserCall('${c.id}')">☎️</button></td>
@@ -1263,7 +1272,7 @@ function render(){
           <div class="meta">${escapeHtml(c.city||'')} · ${escapeHtml(c.product||'')}</div>
         </div>
         <div class="rtag-wrap">
-          <span class="badge ${c.stage}">${STAGE_LABELS[c.stage]||c.stage}</span>
+          <span class="badge ${c.stage}">${STAGE_LABELS[c.stage]||c.stage}</span>${lfChip(c.id)}
           ${c.archived ? '<button class="btn small secondary" title="Restore to active pipeline" onclick="event.stopPropagation(); restoreClient(\''+c.id+'\')">Restore</button>' : '<button class="call-icon-btn" title="Call now from browser" onclick="event.stopPropagation(); startBrowserCall(\''+c.id+'\')">☎️</button>'}
         </div>
       </div>
@@ -2708,6 +2717,7 @@ function openDetail(id){
   const fu = nextFollowUpDate(c);
   panel.innerHTML = `
     <h2>${escapeHtml(c.name)} <span class="code-tag">${escapeHtml(c.dealCode||'')}</span></h2>
+    <div id="lfDetail">${lfDetail(c.id)}</div>
     <dl class="detail">
       <dt>Phone</dt><dd>${escapeHtml(c.phone)||'—'}</dd>
       <dt>Email</dt><dd>${escapeHtml(c.email)||'—'}</dd>
@@ -4949,6 +4959,92 @@ document.getElementById('sortBy').addEventListener('change', render);
 document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') closeOverlay(); });
 
 populateFilterOptions();
+// ===== Automatic lead follow-up (Level 1 no answer, Level 2 after discovery, Level 3 application) =====
+const LF_API = 'https://fincop-backend.onrender.com/lead-followup';
+var lfState = null;
+var lfOpenId = null;
+var lfArmed = '';
+function lfHeaders(){ return { 'Content-Type':'application/json', 'x-vik-token': localStorage.getItem('vikDashToken') || '' }; }
+function lfShortDay(d){ try { return new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month:'short', day:'numeric' }); } catch(e){ return d; } }
+function lfChip(id){
+  const k = lfState && lfState.cards && lfState.cards[id];
+  if(!k) return '';
+  if(k.stopped) return '<span class="lf-chip stopped">Follow-up stopped</span>';
+  if(k.paused) return '<span class="lf-chip paused">Follow-up paused</span>';
+  if(!k.level || !k.next) return '';
+  if(!lfState.enabled) return '';
+  return '<span class="lf-chip">Next: ' + escapeHtml(k.next.label.split(':')[0]) + ' ' + escapeHtml(lfShortDay(k.next.day)) + '</span>';
+}
+function lfDetail(id){
+  lfOpenId = id;
+  if(!lfState) return '';
+  const k = (lfState.cards && lfState.cards[id]) || { level:0 };
+  let line;
+  if(k.stopped) line = '<b>Follow-up stopped</b>' + (k.stoppedBy ? ' (' + escapeHtml(k.stoppedBy) + ')' : '') + '. No automatic messages go to this person.';
+  else if(!lfState.enabled) line = '<b>Automatic follow-up is off</b> for the whole pipeline. Nothing is being sent.';
+  else if(k.paused) line = '<b>Follow-up paused</b> for this person.';
+  else if(!k.level) line = '<b>No automatic follow-up</b> on this card. It starts when the stage moves to Discovery or Application.';
+  else line = '<b>Level ' + k.level + ': ' + escapeHtml(k.levelName) + '.</b> ' + (k.next ? 'Next: ' + escapeHtml(k.next.label) + ', ' + escapeHtml(lfShortDay(k.next.day)) + '.' : 'Nothing more is scheduled.') + ' Sent so far: ' + (k.sent || 0) + '.';
+  let btns = '';
+  if(!k.stopped){
+    btns += k.paused
+      ? '<button class="btn small" onclick="lfCard(\'' + id + '\',\'resume\')">Resume follow-up</button>'
+      : '<button class="btn small secondary" onclick="lfCard(\'' + id + '\',\'pause\')">Pause follow-up</button>';
+    btns += lfArmed === 'stop:' + id
+      ? '<button class="btn small" style="background:#8a2a2a;" onclick="lfCard(\'' + id + '\',\'stop\')">Confirm: stop all messages for good</button>'
+      : '<button class="btn small secondary" onclick="lfArm(\'stop:' + id + '\')">Not interested</button>';
+  }
+  return '<div class="lf-box">' + line + (btns ? '<div class="lf-actions">' + btns + '</div>' : '') + '</div>';
+}
+function lfRenderBar(){
+  const bar = document.getElementById('lfBar');
+  if(!bar) return;
+  if(!lfState){ bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  const active = Object.keys(lfState.cards || {}).filter(id => { const k = lfState.cards[id]; return k.level && !k.paused && !k.stopped && k.next; }).length;
+  let btn;
+  if(lfState.enabled) btn = lfArmed === 'off' ? '<button class="btn small" onclick="lfSwitch(false)">Confirm: turn off</button>' : '<button class="btn small secondary" onclick="lfArm(\'off\')">Turn off</button>';
+  else btn = lfArmed === 'on' ? '<button class="btn small" onclick="lfSwitch(true)">Confirm: start sending to new leads</button>' : '<button class="btn small secondary" onclick="lfArm(\'on\')">Turn on</button>';
+  bar.innerHTML = '<span>Automatic follow-up: <b class="' + (lfState.enabled ? 'on">ON' : 'off">OFF') + '</b>' +
+    (lfState.enabled ? ' &middot; ' + active + ' in a sequence' : ' &middot; nothing is being sent') + '</span>' + btn;
+}
+function lfRedraw(){
+  lfRenderBar();
+  try { render(); } catch(e){}
+  const box = document.getElementById('lfDetail');
+  if(box && lfOpenId) box.innerHTML = lfDetail(lfOpenId);
+}
+function lfArm(what){ lfArmed = what; lfRedraw(); setTimeout(function(){ if(lfArmed === what){ lfArmed = ''; lfRedraw(); } }, 8000); }
+async function lfRefresh(){
+  try {
+    const r = await fetch(LF_API + '/state', { headers: lfHeaders() });
+    if(!r.ok) return;
+    const j = await r.json();
+    if(j && j.ok){ lfState = j; lfRedraw(); }
+  } catch(e){}
+}
+async function lfSwitch(on){
+  lfArmed = '';
+  try {
+    const r = await fetch(LF_API + '/switch', { method:'POST', headers: lfHeaders(), body: JSON.stringify({ enabled: on }) });
+    const j = await r.json();
+    showToast(j && j.ok ? ('Automatic follow-up is ' + (j.enabled ? 'ON' : 'OFF')) : 'Could not change it');
+  } catch(e){ showToast('Could not change it'); }
+  lfRefresh();
+}
+async function lfCard(id, action){
+  lfArmed = '';
+  try {
+    const r = await fetch(LF_API + '/card', { method:'POST', headers: lfHeaders(), body: JSON.stringify({ id: id, action: action }) });
+    const j = await r.json();
+    showToast(j && j.ok ? (action === 'pause' ? 'Follow-up paused' : action === 'resume' ? 'Follow-up resumed' : 'Follow-up stopped') : 'Could not save');
+  } catch(e){ showToast('Could not save'); }
+  lfRefresh();
+}
+setInterval(lfRefresh, 60000);
+setTimeout(lfRefresh, 1500);
+// ===== End automatic lead follow-up =====
+
 loadClients();
 
 // Direct-link support for a home-screen bookmark:
