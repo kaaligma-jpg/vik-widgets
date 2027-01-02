@@ -7,6 +7,15 @@
 -->
 <html lang="en">
 <head>
+<!-- Google tag -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WKQZ2N33"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'AW-18667181856');
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18667181856"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mortgage Payment &amp; Insurance Premium Calculator | Dream Home + Life</title>
@@ -52,7 +61,7 @@
   .field{margin-bottom:18px}
   .field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--fir-500);margin-bottom:6px}
   .field .hint{font-size:.82rem;color:var(--fir-500);margin-top:5px}
-  .field input[type=number], .field select{
+  .field input[type=number], .field input[type=text], .field input[type=tel], .field input[type=email], .field select{
     width:100%;font:inherit;font-size:1.05rem;padding:11px 13px;
     border:1px solid var(--line);border-radius:8px;background:var(--stone-100);color:var(--fir-900);
   }
@@ -111,6 +120,13 @@
     border:1px solid var(--line);border-radius:100px;padding:9px 16px;text-decoration:none;background:#fff;
   }
   .more-resources a:hover{border-color:var(--brass-600);color:var(--brass-600)}
+  .field.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .who{font-weight:600;color:var(--brass-500);margin-bottom:10px}
+  button.cta{width:100%;border:0;cursor:pointer;font-family:inherit}
+  .small{font-size:.82rem;color:var(--fir-500);margin:10px 0 0}
+  .results.locked .rrow,.results.locked .flag,.results.locked .sub,.results.locked .who{display:none}
+  .results:not(.locked) .lockmsg{display:none}
+  .lockmsg{color:#c9d3de;padding:10px 0}
 </style>
 </head>
 <body>
@@ -164,7 +180,11 @@
   <div class="not-advice">This tool gives an estimate for illustration only — not a rate quote, pre-approval, or commitment. Your actual payment depends on the rate and terms a lender offers you.</div>
 
   <div class="calc-grid">
-    <div class="panel">
+    <form class="panel" id="calcForm">
+      <h2>Your details</h2>
+      <div class="field two"><input type="text" id="fname" placeholder="First name" aria-label="First name" required><input type="text" id="lname" placeholder="Last name" aria-label="Last name" required></div>
+      <div class="field"><label for="email">Email</label><input type="email" id="email" required></div>
+      <div class="field"><label for="phone">Phone (optional)</label><input type="tel" id="phone"></div>
       <h2>Your numbers</h2>
 
       <div class="field">
@@ -206,10 +226,15 @@
           <option value="monthly">Monthly</option>
         </select>
       </div>
-    </div>
+      <button type="submit" class="cta" id="send">Calculate my numbers</button>
+      <p class="small">Your calculation will also be sent to your email. Vikas Sharma may call, text or email you about it. No credit check. <a href="privacy.html">Privacy</a></p>
+      <p class="small" id="status" role="status"></p>
+    </form>
 
-    <div class="results">
+    <div class="results locked" id="results">
       <h2>Estimated results</h2>
+      <div class="who" id="who"></div>
+      <div class="lockmsg">Fill in your details and numbers, then press Calculate.</div>
       <div class="sub" id="ltvLine">—</div>
 
       <div class="rrow"><span class="l">Minimum down payment required</span><span class="v" id="rMinDown">—</span></div>
@@ -1210,6 +1235,25 @@ closeBtn.onclick = () => {
   panel.classList.remove('open');
   launcher.style.display = 'flex';
 };
+
+var sent=false;
+document.getElementById('calcForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var $=function(i){return document.getElementById(i)},v=function(i){return $(i).value.trim()};
+  var price=parseFloat(priceEl.value)||0,rate=parseFloat(rateEl.value)||0,st=$('status');
+  if(!price||!rate){st.textContent='Please enter the purchase price and interest rate.';return}
+  calculate();
+  $('who').textContent='Prepared for '+v('fname')+' '+v('lname')+' — '+new Date().toLocaleDateString('en-CA');
+  $('results').classList.remove('locked');$('results').scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(sent)return; sent=true; st.textContent='';
+  var calc={type:'purchase',price:price,down:parseFloat(downEl.value)||0,amort:getAmort(),rate:rate,compounding:compEl.value};
+  var notes='Purchase calculator. Price '+fmt(price)+', down '+fmt(calc.down)+', rate '+rate+'%, '+calc.amort+' yrs, monthly '+$('rMonthly').textContent+'.'+(/[?&](gclid|gbraid|wbraid)=/.test(location.search)?' Arrived from a Google ad.':'');
+  fetch('https://fincop-backend.onrender.com/lead',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({sourceAgent:'Website Form',firstName:v('fname'),lastName:v('lname'),phone:v('phone'),email:v('email'),purpose:'Purchase',calc:calc,notes:notes})})
+  .then(function(r){if(!r.ok)throw 0;st.textContent='Your calculation is on its way to your email.';
+    try{gtag('event','generate_lead',{lead_purpose:'Purchase'});gtag('event','conversion',{send_to:'AW-18667181856/fMzBCP7Hv9kdEKCumsVF'})}catch(x){}})
+  .catch(function(){sent=false;st.textContent='We could not email your calculation. Press Calculate again or call 416-887-3861.'});
+});
 </script>
 <!-- ===== end Neo widget ===== -->
 </body>
