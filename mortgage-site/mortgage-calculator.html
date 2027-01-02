@@ -127,6 +127,13 @@
   .results.locked .rrow,.results.locked .flag,.results.locked .sub,.results.locked .who{display:none}
   .results:not(.locked) .lockmsg{display:none}
   .lockmsg{color:#c9d3de;padding:10px 0}
+
+  .calc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px;margin:0 0 26px}
+  .calc-tiles a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-height:118px;padding:16px 10px;border:2px solid #48566B;border-radius:14px;background:#fff;color:#48566B;text-decoration:none;font-weight:700;font-size:1.08rem;line-height:1.25}
+  .calc-tiles a[aria-current="page"]{background:#48566B;color:#fff}
+  .calc-tiles a[aria-current="page"] svg rect:first-child{fill:#C9A45C}
+  .calc-tiles svg{width:34px;height:34px}
+  @media print{.calc-tiles{display:none!important}}
 </style>
 </head>
 <body>
@@ -173,8 +180,11 @@
 
 <main class="wrap">
   <p class="eyebrow">Free Tool</p>
+  <div class="calc-tiles">
+    <a href="mortgage-calculator.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2.5" fill="currentColor"/><rect x="8" y="5" width="8" height="4" rx="1" fill="#fff" opacity=".9"/><g fill="#fff"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/><circle cx="15" cy="17.5" r="1.2"/></g></svg><span>Purchase Calculator</span></a>
+    <a href="renewal-calculator.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2.5" fill="currentColor"/><rect x="8" y="5" width="8" height="4" rx="1" fill="#fff" opacity=".9"/><g fill="#fff"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/><circle cx="15" cy="17.5" r="1.2"/></g></svg><span>Refinance / Renewal Calculator</span></a>
+  </div>
   <h1 class="title">Mortgage payment &amp; insurance premium calculator</h1>
-  <p class="lede"><a href="renewal-calculator.html">Renewing or refinancing? Use the renewal / refinance calculator.</a></p>
   <p class="lede">Enter a purchase price to see your minimum down payment, estimated monthly payment, and — if your down payment is under 20% — your default insurance premium, calculated the same way CMHC, Sagen, and Canada Guaranty calculate it.</p>
 
   <div class="not-advice">This tool gives an estimate for illustration only — not a rate quote, pre-approval, or commitment. Your actual payment depends on the rate and terms a lender offers you.</div>
