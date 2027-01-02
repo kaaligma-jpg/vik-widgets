@@ -1938,5 +1938,58 @@ closeBtn.onclick = () => {
   (function(){var f=document.getElementById('applyFloat'),a=document.getElementById('apply');
     var h=document.querySelector('.hero-actions'),v=new Set();var o=new IntersectionObserver(function(es){es.forEach(function(x){x.isIntersecting?v.add(x.target):v.delete(x.target);});f.classList.toggle('off',v.size>0);});o.observe(a);if(h)o.observe(h);})();
 </script>
+<div id="bookBox" hidden>
+  <form class="bk-card" id="bookForm" novalidate>
+    <button type="button" class="bk-x" id="bkClose" aria-label="Close">&times;</button>
+    <h3>Book a Free Consultation</h3>
+    <p>Your details first, then pick your time.</p>
+    <input id="bkName" placeholder="Full name" autocomplete="name" maxlength="100" required>
+    <input id="bkPhone" type="tel" placeholder="Phone" autocomplete="tel" maxlength="30" required>
+    <input id="bkEmail" type="email" placeholder="Email" autocomplete="email" maxlength="120" required>
+    <p class="bk-msg" id="bkMsg" role="status"></p>
+    <button type="submit" class="cta-btn apply-hot" id="bkGo">Pick my time &rarr;</button>
+  </form>
+</div>
+<style>
+  #bookBox{position:fixed;inset:0;z-index:200;background:rgba(15,22,32,.65);display:flex;align-items:center;justify-content:center;padding:20px;}
+  #bookBox[hidden]{display:none;}
+  .bk-card{position:relative;background:#fff;color:#1c2a40;border-radius:18px;padding:28px 24px;width:100%;max-width:400px;display:grid;gap:12px;max-height:100%;overflow:auto;}
+  .bk-card h3{margin:0;font-size:1.25rem;padding-right:24px;}
+  .bk-card p{margin:0;font-size:.92rem;}
+  .bk-card input{font:inherit;font-size:1rem;padding:13px 14px;border:1px solid #c5ccd6;border-radius:10px;width:100%;box-sizing:border-box;}
+  .bk-msg{color:#b42318;min-height:1.2em;}
+  .bk-x{position:absolute;top:10px;right:14px;border:0;background:none;font-size:1.7rem;cursor:pointer;color:#1c2a40;}
+</style>
+<script>
+  (function(){
+    var box=document.getElementById('bookBox'),form=document.getElementById('bookForm'),msg=document.getElementById('bkMsg'),go=document.getElementById('bkGo'),url='';
+    function el(id){return document.getElementById(id);}
+    function close(){box.hidden=true;}
+    document.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a[href*="calendar.google.com/calendar/appointments"],a[href*="calendar.google.com/appointments"]');
+      if(!a)return; e.preventDefault(); url=a.href; msg.textContent=''; go.disabled=false; box.hidden=false; el('bkName').focus();
+    });
+    el('bkClose').addEventListener('click',close);
+    box.addEventListener('click',function(e){if(e.target===box)close();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+    window.addEventListener('pageshow',function(){go.disabled=false;close();});
+    form.addEventListener('submit',function(e){
+      e.preventDefault();
+      var name=el('bkName').value.trim(),phone=el('bkPhone').value.trim(),email=el('bkEmail').value.trim();
+      if(!name){msg.textContent='Please add your name.';return;}
+      if(phone.replace(/\D/g,'').length<10){msg.textContent='Please add a phone number.';return;}
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent='Please add your email.';return;}
+      go.disabled=true;
+      var parts=name.split(/\s+/),first=parts.shift();
+      var notes=/[?&](gclid|gbraid|wbraid)=/.test(location.search)?'Arrived from a Google ad':'';
+      var done=false;function next(){if(done)return;done=true;window.location.href=url;}
+      fetch('https://fincop-backend.onrender.com/lead',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sourceAgent:'Website Form',booking:true,firstName:first,lastName:parts.join(' '),phone:phone,email:email,purpose:'Consultation booking',notes:notes})})
+        .then(function(r){if(r.ok){try{gtag('event','generate_lead',{lead_purpose:'Consultation booking'});gtag('event','conversion',{send_to:'AW-18667181856/fMzBCP7Hv9kdEKCumsVF'});}catch(x){}}setTimeout(next,300);})
+        .catch(next);
+      setTimeout(next,4000);
+    });
+  })();
+</script>
 </body>
 </html>

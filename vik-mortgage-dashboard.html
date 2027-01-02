@@ -813,9 +813,71 @@ function limitWords(el, max){
   }
 }
 
+function nextCodeFrom(prefix, lists){
+  let max = 10000;
+  lists.forEach(l => (l||[]).forEach(c => {
+    const m = String((c && c.dealCode) || '').match(new RegExp('^' + prefix + ' (\\d+)$'));
+    if(m) max = Math.max(max, Number(m[1]));
+  }));
+  return prefix + ' ' + (max + 1);
+}
+
 function nextDealCode(){
-  const n = clients.length + 1;
-  return 'vmtg 1' + String(n).padStart(4, '0');
+  return nextCodeFrom('vmtg', [clients, trashList]);
+}
+
+// Copy a mortgage contact to Recruitment or Insurance. The mortgage record stays.
+// Reads the live list first and stops if it cannot, so a list is never overwritten.
+async function readList(url){
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('read failed');
+  const data = await res.json();
+  const list = data && data.value ? JSON.parse(data.value) : [];
+  if(!Array.isArray(list)) throw new Error('bad list');
+  return list;
+}
+async function writeList(url, list){
+  const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ value: JSON.stringify(list) }) });
+  if(!res.ok) throw new Error('save failed');
+}
+function samePerson(a, b){
+  const d = v => String(v||'').replace(/\D/g,'').slice(-10);
+  const e = v => String(v||'').trim().toLowerCase();
+  return !!((e(a.email) && e(a.email)===e(b.email)) || (d(a.phone).length===10 && d(a.phone)===d(b.phone)));
+}
+async function copyToRecruit(id){
+  const c = clients.find(x=>x.id===id); if(!c) return;
+  try{
+    const list = await readList(RECRUIT_ENDPOINT);
+    if(list.some(r=>samePerson(r,c))){ showToast('Already in Recruitment'); return; }
+    const parts = String(c.name||'').trim().split(/\s+/);
+    const r = ensureRecruitDefaults({ firstName: parts.shift()||'', lastName: parts.join(' '), email: c.email||'', phone: c.phone||'', birthday: '' });
+    list.push(r);
+    assignMissingRecruitDisplayIds(list);
+    await writeList(RECRUIT_ENDPOINT, list);
+    await loadRecruits(); renderRecruits();
+    showToast('Added to Recruitment');
+  }catch(e){ showToast('Could not add to Recruitment. Try again'); }
+}
+async function copyToInsurance(id){
+  const c = clients.find(x=>x.id===id); if(!c) return;
+  const url = 'https://fincop-backend.onrender.com/app-data/insurance-clients';
+  try{
+    const list = await readList(url);
+    if(list.some(x=>samePerson(x,c) || (c.dealCode && x.linkedMortgageDealCode===c.dealCode && samePerson(x,c)))){ showToast('Already in Insurance'); return; }
+    const trash = await readList(url + '-trash');
+    list.push({
+      id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2,8), createdAt: Date.now(),
+      dealCode: nextCodeFrom('vinc', [list, trash]), notesList: [],
+      name: c.name, phone: c.phone||'', email: c.email||'', age: c.age||null, ageBand: '',
+      leadCategory: 'Insurance', stage: 'Lead', insuranceStatus: '', retirementStatus: '',
+      researchNotes: [], researchStatus: 'pending', sashaChat: [], sashaAutoSend: false,
+      sourceAgent: 'Mortgage pipeline', sourceNotes: 'Added by Vik from a mortgage record (' + (c.dealCode||'') + ').',
+      linkedMortgageDealCode: c.dealCode||''
+    });
+    await writeList(url, list);
+    showToast('Added to Insurance');
+  }catch(e){ showToast('Could not add to Insurance. Try again'); }
 }
 
 function ageFromDob(dob){
@@ -1792,7 +1854,7 @@ async function pushInsuranceCrossReferral(mortgageDealCode, fullName, insuranceS
     if(needsInsurance) gaps.push('Insurance');
     if(needsRetirement) gaps.push('Investment');
     gaps.forEach((category) => {
-      const dealCode = 'vinc 1' + String(insClients.length + 1).padStart(4, '0');
+      const dealCode = nextCodeFrom('vinc', [insClients]);
       const gapStatus = category === 'Insurance' ? insuranceStatus : retirementStatus;
       const gapLabel = gapStatus === 'No' ? "don't have" : 'have insufficient';
       insClients.push({
@@ -2819,7 +2881,7 @@ function openDetail(id){
       <dt style="margin-top:14px;">Religion <span class="hint">(client-confirmed)</span></dt><dd>${escapeHtml(c.religion)||'—'}</dd>
     </dl>
     <div class="panel-actions">
-      <div></div>
+      <div><button class="btn secondary" onclick="copyToRecruit('${c.id}')">Add to Recruitment</button> <button class="btn secondary" onclick="copyToInsurance('${c.id}')">Add to Insurance</button></div>
       <div class="right">
         <button class="btn secondary" onclick="closeOverlay()">Close</button>
         <button class="btn" onclick="openEditForm('${c.id}')">Edit</button>
@@ -3705,7 +3767,7 @@ async function importDcClients(){
   }
 
   // 2. Deal codes in sequence, then one save.
-  newClients.forEach((c, i) => { c.dealCode = 'vmtg 1' + String(clients.length + i + 1).padStart(4, '0'); });
+  newClients.forEach((c) => { c.dealCode = nextCodeFrom('vmtg', [clients, trashList, newClients]); });
   clients.push(...newClients);
   await saveClients();
   render();
@@ -3727,7 +3789,7 @@ async function importDcClients(){
         insClients.push({
           id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
           createdAt: Date.now(),
-          dealCode: 'vinc 1' + String(insClients.length + 1).padStart(4, '0'),
+          dealCode: nextCodeFrom('vinc', [insClients]),
           notesList: [],
           name: c.name, firstName: c.firstName, lastName: c.lastName, phone: c.phone, email: c.email, dob: c.dob || '',
           age: ageFromDob(c.dob), ageBand: ageBandFor(ageFromDob(c.dob)) || '',
@@ -3748,7 +3810,7 @@ async function importDcClients(){
             insClients.push({
               id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
               createdAt: Date.now(),
-              dealCode: 'vinc 1' + String(insClients.length + 1).padStart(4, '0'),
+              dealCode: nextCodeFrom('vinc', [insClients]),
               notesList: [],
               name: coFull, firstName: a.firstName||'', lastName: a.lastName||'', phone: a.phone||'', email: a.email||'', dob: a.dob||'',
               age: ageFromDob(a.dob), ageBand: ageBandFor(ageFromDob(a.dob)) || '',
